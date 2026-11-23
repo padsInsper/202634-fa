@@ -4,14 +4,6 @@ subtitle: "Análise e Otimização de Portfólio"
 code-tools: false
 ---
 
-::: {.callout-note}
-## Enunciado em revisão
-O enunciado deste trabalho está sendo ajustado e será publicado aqui em breve.
-:::
-
-<!-- OCULTO: para publicar o enunciado, remova esta abertura e o fechamento :::::: no fim do arquivo -->
-:::::: {.content-hidden}
-
 ## Objetivo
 
 Aplicar os conceitos da **Parte 2** (volatilidade, CAPM, otimização de carteira) para construir, avaliar e comunicar um portfólio de investimentos, simulando uma apresentação ao comitê de investimentos.
@@ -22,6 +14,7 @@ Aplicar os conceitos da **Parte 2** (volatilidade, CAPM, otimização de carteir
 - **Apresentação** de 10 minutos (slides ou notebook, de preferência slides, considerando a importância do storytelling)
 - **Prazo**: {{< var final.prazo >}}
 - **Apresentação**: {{< var final.apresentacao >}}
+- **Onde entregar**: atividade "Trabalho Final" no Blackboard, uma entrega por grupo, com o notebook (ou o link do site) e os slides
 :::
 
 ## Especificação
@@ -62,5 +55,3 @@ Na sessão de apresentações (**{{< var final.apresentacao >}}**), cada grupo a
 - Seleção correta dos modelos;
 - Códigos;
 - Conclusões desenvolvidas.
-
-::::::
