@@ -270,9 +270,13 @@
   quem: "Paloma e Julio"
   descricao: "VaR paramétrico, histórico e Monte Carlo. Normal vs. t de Student, regra da raiz, VaR de portfólio, Expected Shortfall e backtesting (semáforo de Basileia). Conexão com o GARCH."
   materiais:
+    - texto: "Notebook da Paloma (VaR e CAPM)"
+      href: complementar/aula06-var-capm-notebook.ipynb
     - texto: "VaR e Gestão de Risco"
       href: aulas/var.qmd
-  slides: []
+  slides:
+    - texto: "Slides de VaR e CAPM"
+      href: slides/aula06-var-capm.html
 
 - data: "2026-11-28"
   inicio: "13:00"
@@ -285,9 +289,13 @@
   quem: "Paloma e Julio"
   descricao: "Beta, alpha de Jensen, risco sistemático vs. idiossincrático, SML. Fronteira eficiente de Markowitz, CML, restrições práticas, Sharpe e Sortino."
   materiais:
+    - texto: "Notebook da Paloma (VaR e CAPM)"
+      href: complementar/aula06-var-capm-notebook.ipynb
     - texto: "CAPM e Portfólios"
       href: aulas/portfolios.qmd
-  slides: []
+  slides:
+    - texto: "Slides de VaR e CAPM"
+      href: slides/aula06-var-capm.html
 
 - data: "2026-11-28"
   inicio: "15:00"

@@ -98,6 +98,8 @@ website:
             href: complementar/aula03-previsao-validacao-notebook.ipynb
           - text: "Aula 9: notebook da Paloma"
             href: complementar/aula04-volatilidade-notebook.ipynb
+          - text: "Aulas 11 e 12: notebook da Paloma (VaR e CAPM)"
+            href: complementar/aula06-var-capm-notebook.ipynb
           - text: "Fundamentos (notebook)"
             href: complementar/fundamentos-notebook.ipynb
           - text: "ARIMA, SARIMA e Prophet (notebook)"
@@ -136,6 +138,8 @@ website:
             href: slides/lab02/lab02-ml-hierarquicas.html
           - text: "Aula 9: Volatilidade e GARCH"
             href: slides/aula04-volatilidade.html
+          - text: "Aulas 11 e 12: VaR e CAPM"
+            href: slides/aula06-var-capm.html
     right:
       - icon: github
         href: "https://github.com/padsInsper/202634-fa"
