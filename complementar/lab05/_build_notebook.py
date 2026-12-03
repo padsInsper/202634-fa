@@ -54,6 +54,7 @@ from arch import arch_model
 from scipy.optimize import minimize
 
 pd.set_option("display.float_format", lambda x: f"{x:,.2f}")
+pd.set_option("display.max_columns", None)   # mostra todas as colunas das tabelas
 plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.alpha": 0.3})
 VERMELHO, CINZA, TURQUESA, ROXO = "#E50505", "#5B5B5B", "#3ACC9F", "#730D9F"
@@ -88,10 +89,31 @@ Pegamos **um representante de cada setor** do app [Monte sua Carteira](https://p
 md(r"""
 ## 2. O que baixamos do Capital IQ e como
 
-O acesso ao Capital IQ Pro é pelo OpenAthens, com o login do Insper; quem ainda não tem acesso solicita à Biblioteca Telles (biblioteca@insper.edu.br). Para cada empresa usamos duas telas:
+O acesso ao Capital IQ Pro é pelo OpenAthens, com o login do Insper; quem ainda não tem acesso solicita à Biblioteca Telles (biblioteca@insper.edu.br). Para cada empresa usamos duas telas, a **Corporate Profile** e a ***Key Developments***. O passo a passo, com a WEG como exemplo (os números em vermelho indicam onde clicar ou o que ler):
 
-1. **Corporate Profile** (busque o ticker, por exemplo `WEGE3`, e abra *Corporate Profile*). Traz a descrição do negócio, a indústria, os dados de mercado (valor de mercado, *Beta 2Y*, *dividend yield*, *free float*), os *Financial Highlights* dos últimos 12 meses (LTM, *last twelve months*) e os múltiplos, inclusive os projetados para os próximos 12 meses (NTM, *next twelve months*, pelo consenso de analistas). O botão **Export** gera um Excel com essas tabelas.
-2. ***Key Developments*** (menu lateral *News, Events and Filings*). É a lista de eventos da empresa: resultados trimestrais, dividendos, aquisições, recompras, paradas de operação. Em *Filters*, troque *Date Range* para 3 anos.
+**Passo 1. Buscar a empresa.** Clique na caixa *Search*, no alto à esquerda, e digite o ticker (1). Escolha o resultado marcado como **Corporate Profile** (2). Cuidado para não abrir o *Security Detail*, que é a página do papel, e não da empresa.
+
+![](https://padsinsper.github.io/202634-fa/complementar/lab05/img/ciq_1_busca.jpg)
+
+**Passo 2. Conferir a moeda e exportar.** No alto da página, o seletor *Currency* (1) define a moeda de todos os números; na nossa conta estava em dólar. O botão **Export** (2) gera o arquivo da página: *Page Export* traz as tabelas que aparecem na tela.
+
+![](https://padsinsper.github.io/202634-fa/complementar/lab05/img/ciq_2_perfil_export.jpg)
+
+**Passo 3. Ler os dados.** Rolando a página:
+
+1. ***Market Data***: *Beta 2Y*, *Dividend Yield*, valor de mercado (*Market Cap.*) e *Total Enterprise Value*;
+2. ***Financial Highlights***: receita, EBITDA, lucro, dívida líquida e ROE dos últimos 12 meses (LTM, *last twelve months*), comparados com os 12 meses anteriores;
+3. ***Multiples***: P/L (*Price/Earnings*), EV/EBITDA, P/VP, tanto LTM quanto projetados para os próximos 12 meses (NTM, *next twelve months*, pelo consenso de analistas).
+
+![](https://padsinsper.github.io/202634-fa/complementar/lab05/img/ciq_3_dados.jpg)
+
+**Passo 4. Abrir os eventos da empresa.** No menu lateral, expanda *News, Events and Filings* (1) e clique em ***Key Developments*** (2).
+
+![](https://padsinsper.github.io/202634-fa/complementar/lab05/img/ciq_4_menu_keydev.jpg){width=60%}
+
+**Passo 5. Ampliar o período.** O padrão mostra só 6 meses. Abra *FILTERS* (1) e escolha *3 years* em *Date Range* (2). Em *Key Developments* dá para filtrar por tipo de evento (por exemplo, só *Announcement of Earnings*, a divulgação de resultados).
+
+![](https://padsinsper.github.io/202634-fa/complementar/lab05/img/ciq_5_keydev_filtro.jpg)
 
 Como eram poucos campos de 8 ativos, copiamos à mão os que interessavam para dois CSVs pequenos, com a data da extração (**02/12/2026**). Com mais ativos, o caminho é o **Export** (ou o *Screener*, que monta uma tabela de várias empresas de uma vez):
 
@@ -100,7 +122,7 @@ Como eram poucos campos de 8 ativos, copiamos à mão os que interessavam para d
 
 Três cuidados que apareceram logo de cara, e que valem para qualquer base profissional:
 
-- **Moeda**: o Capital IQ mostrou tudo em **dólar** (na configuração da nossa conta). Para empresas brasileiras, ou troque o *Currency* para BRL na tela, ou trabalhe com razões (margens, múltiplos, ROE), que não dependem da moeda.
+- **Moeda**: o Capital IQ mostrou tudo em **dólar** (na configuração da nossa conta). Para empresas brasileiras, ou troque o *Currency* para BRL na tela, ou trabalhe com razões (margens, múltiplos, ROE), que dependem bem menos da moeda.
 - **Cobertura desigual**: para o FII há preço e beta, mas não há demonstrações padronizadas; o número de cotas mostrado era de 2024.
 - **Bancos são diferentes**: para o Itaú o Capital IQ não mostra receita nem dívida líquida, e sim ROAE, índice de Basileia, margem financeira. Comparar EV/EBITDA de banco com o de indústria não faz sentido.
 
@@ -112,7 +134,38 @@ perfil = ler("capitaliq_perfil.csv").set_index("ticker")
 eventos = ler("capitaliq_eventos.csv", parse_dates=["data"])
 precos = ler("precos.csv", index_col=0, parse_dates=True)
 
-perfil[["empresa", "setor_app", "industria_ciq", "beta", "dividend_yield_pct", "market_cap_usd_mi"]]
+perfil
+""")
+
+md(r"""
+O que é cada coluna, em linguagem simples. Valores em dinheiro estão em **milhões de dólares** (US\$ mi); células vazias são campos que o Capital IQ não tem para aquele ativo (o FII quase não tem dados de balanço, e para bancos receita, EBITDA e dívida líquida não se aplicam do mesmo jeito).
+
+| Coluna | O que é |
+|---|---|
+| `ticker` | Código da ação na bolsa (B3 ou Nasdaq) |
+| `yf_ticker` | O mesmo código no Yahoo Finance (o `.SA` indica a B3) |
+| `empresa` | Nome da empresa ou do fundo |
+| `setor_app` | Setor no app *Monte sua Carteira*, usado para escolher um ativo de cada |
+| `industria_ciq` | Atividade principal da empresa na classificação do Capital IQ |
+| `mi_key` | Código interno da empresa no Capital IQ (aparece no endereço da página) |
+| `preco_usd` | Preço de uma ação em 02/12/2026, em dólar |
+| `beta` | Quanto a ação costuma oscilar quando o mercado oscila. Beta 1: acompanha o mercado; 0,5: oscila metade; negativo: tende a ir na direção contrária |
+| `beta_janela` | Quantos anos de histórico foram usados para calcular o beta |
+| `dividend_yield_pct` | Dividendos pagos nos últimos 12 meses, em % do preço da ação. É como o "aluguel" que a ação paga ao dono |
+| `market_cap_usd_mi` | Valor de mercado: preço da ação vezes o número de ações. Quanto a bolsa diz que a empresa vale |
+| `tev_usd_mi` | Valor da firma (*enterprise value*): valor de mercado mais as dívidas, menos o caixa. Quanto custaria comprar a empresa inteira, assumindo as dívidas dela |
+| `receita_ltm_usd_mi` | Receita: tudo o que a empresa vendeu nos últimos 12 meses (LTM) |
+| `receita_ltm_ant_usd_mi` | A mesma receita, nos 12 meses anteriores (para medir o crescimento) |
+| `ebitda_ltm_usd_mi` | EBITDA: o lucro da operação antes de juros, impostos e da depreciação de máquinas e prédios. Uma aproximação do caixa que o negócio gera |
+| `lucro_liq_ltm_usd_mi` | Lucro líquido: o que sobra depois de todos os custos, juros e impostos, nos últimos 12 meses |
+| `lucro_liq_ltm_ant_usd_mi` | O mesmo lucro, nos 12 meses anteriores |
+| `divida_liquida_usd_mi` | Dívida líquida: dívidas menos o dinheiro em caixa. Negativa quando a empresa tem mais caixa do que dívida |
+| `roe_pct` | Retorno sobre o patrimônio (ROE): lucro dividido pelo dinheiro que os sócios têm na empresa. Quanto a empresa rende para os donos, em % ao ano |
+| `pl_ltm` | Preço sobre lucro (P/L): quantos anos do lucro atual seriam necessários para "pagar" o preço da ação. Alto: o mercado espera crescimento (ou o lucro caiu) |
+| `pl_ntm` | O mesmo P/L, mas com o lucro que os analistas projetam para os próximos 12 meses (NTM) |
+| `ev_ebitda_ltm` | Valor da firma sobre EBITDA: parecido com o P/L, mas leva a dívida em conta. Útil para comparar empresas com níveis de dívida diferentes |
+| `p_vp` | Preço sobre valor patrimonial (P/VP): quanto o mercado paga por cada real de patrimônio que aparece no balanço |
+| `free_float_pct` | Parcela das ações que circula livremente na bolsa, fora das mãos do controlador. Quanto menor, menos ações disponíveis para negociar |
 """)
 
 md(r"""

@@ -14,6 +14,7 @@ project:
     - "complementar/extras/data/*.csv"
     - "complementar/lab05/*.csv"
     - "complementar/lab05/baixar_precos.py"
+    - "complementar/lab05/img/*.jpg"
     - "slides/**/*.pdf"
 
 # EDICAO: ao criar uma nova turma, atualize site-url, repo-url, o link do GitHub
