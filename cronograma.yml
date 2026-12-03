@@ -327,8 +327,10 @@
   modalidade: Remota
   parte: 2
   quem: "Julio"
-  descricao: "Tempo dedicado para os grupos finalizarem o trabalho final, com dúvidas sobre modelagem de volatilidade, otimização, VaR, betas e storytelling da apresentação."
+  descricao: "Abertura curta com um exemplo de como usar o S&P Capital IQ Pro no trabalho final (perfil das empresas, betas e eventos que explicam o risco de uma carteira), seguida de office hours para os grupos finalizarem o trabalho, com dúvidas sobre modelagem de volatilidade, otimização, VaR, betas e storytelling da apresentação."
   materiais:
+    - texto: "Do Capital IQ para a carteira (notebook)"
+      href: complementar/lab05-capitaliq-carteira.ipynb
     - texto: "Trabalho final"
       href: trabalhos/final.qmd
     - texto: "Séries financeiras e GARCH (Lab 3)"

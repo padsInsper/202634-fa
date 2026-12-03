@@ -12,6 +12,8 @@ project:
     - "complementar/extras/notebooks/*.ipynb"
     - "complementar/extras/scripts/*"
     - "complementar/extras/data/*.csv"
+    - "complementar/lab05/*.csv"
+    - "complementar/lab05/baixar_precos.py"
     - "slides/**/*.pdf"
 
 # EDICAO: ao criar uma nova turma, atualize site-url, repo-url, o link do GitHub
@@ -71,6 +73,8 @@ website:
             href: aulas/portfolios.qmd
           - text: "Lab 4: Monte sua Carteira"
             href: labs/lab04-carteira.qmd
+          - text: "Lab 5: do Capital IQ para a carteira"
+            href: complementar/lab05-capitaliq-carteira.ipynb
           - text: "Lab 6: Tópicos Avançados"
             href: aulas/avancados.qmd
           - text: "---"
@@ -121,6 +125,8 @@ website:
             href: complementar/capm-var-yfinance.ipynb
           - text: "Otimização de carteira"
             href: complementar/otimizacao-markowitz.ipynb
+          - text: "Lab 5: Capital IQ e carteira (notebook)"
+            href: complementar/lab05-capitaliq-carteira.ipynb
           - text: "---"
           - text: "VAR, cointegração e pair trading"
             href: complementar/var-cointegracao-pairtrading.ipynb

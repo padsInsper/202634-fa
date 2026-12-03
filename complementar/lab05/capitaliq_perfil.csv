@@ -1,0 +1,9 @@
+ticker,yf_ticker,empresa,setor_app,industria_ciq,mi_key,preco_usd,beta,beta_janela,dividend_yield_pct,market_cap_usd_mi,tev_usd_mi,receita_ltm_usd_mi,receita_ltm_ant_usd_mi,ebitda_ltm_usd_mi,lucro_liq_ltm_usd_mi,lucro_liq_ltm_ant_usd_mi,divida_liquida_usd_mi,roe_pct,pl_ltm,pl_ntm,ev_ebitda_ltm,p_vp,free_float_pct
+HGLG11,HGLG11.SA,CSHG Logística FII,Fundos imobiliários (FIIs),Real Estate (fundo listado),4864269,25.63,0.16,3 anos,,,,,,,,,,,,,,,100.00
+ITUB4,ITUB4.SA,Itaú Unibanco Holding S.A.,Bancos e financeiro,Bank,4047336,7.41,0.37,2 anos,0.78,85889.7,,,,,9333,7871,,21.72,9.79,8.61,,1.99,53.08
+VALE3,VALE3.SA,Vale S.A.,Commodities e materiais,Steel,4223919,10.26,0.62,2 anos,11.18,43643.0,59583.6,41438,37457,13449,420,5300,16189,0.26,114.04,7.80,4.85,1.25,93.15
+ABEV3,ABEV3.SA,Ambev S.A.,Consumo e varejo,Brewer: Beer and Malt Liquor,4911750,2.85,0.26,2 anos,3.73,43792.9,40588.0,17090,15886,5122,3023,2816,-3707,17.65,15.74,14.78,8.06,2.70,26.24
+WEGE3,WEGE3.SA,WEG S.A.,Indústria e serviços,Electrical Components and Equipment: Light,4993090,8.72,0.44,2 anos,0.85,36756.8,36500.3,7818,7266,1646,1204,1138,-346,29.88,32.55,27.91,23.29,10.22,34.81
+EGIE3,EGIE3.SA,Engie Brasil Energia S.A.,Energia e utilities,Renewable Electricity,5001449,4.62,0.32,2 anos,7.59,6584.8,11523.7,2689,2232,1451,756,533,5142,23.34,7.86,10.67,7.86,1.71,31.29
+RDOR3,RDOR3.SA,Rede D'Or São Luiz S.A.,Saúde,Health Care Facilities,4557448,6.96,0.36,2 anos,8.30,15197.5,17938.1,11254,9517,2546,888,780,2592,18.51,18.30,15.50,7.32,3.95,50.02
+AAPL,AAPL,Apple Inc.,Exterior (exemplos),"Technology Hardware, Storage and Peripherals",4004205,350.95,0.96,2 anos,0.31,5101958.5,5057613.3,478834,416161,171486,132175,112010,-42456,142.26,39.08,37.26,26.44,45.50,99.83
