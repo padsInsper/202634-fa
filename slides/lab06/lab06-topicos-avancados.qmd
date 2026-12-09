@@ -251,21 +251,29 @@ Para perguntar "e se **só** o dólar levasse um choque?", é preciso separar os
 :::
 ::: {}
 A **decomposição de Cholesky** separa impondo uma **ordem**: quem vem antes pode
-afetar quem vem depois no mesmo mês, nunca o contrário (setas roxas). Da mais lenta à
-mais rápida: **IPCA** (preços remarcam devagar), **Selic** (o Copom se reúne a cada 45
-dias), **dólar** (reage a tudo na hora).
+afetar quem vem depois no mesmo mês, nunca o contrário (setas roxas). A ordem **não é
+estimada**: os dados não dizem quem vem primeiro. **Você escolhe**, e no `statsmodels`
+ela é simplesmente a **ordem das colunas** do DataFrame.
+:::
+::: {}
+Aqui escolhemos da mais lenta à mais rápida: **IPCA** (preços remarcam devagar),
+**Selic** (o Copom se reúne a cada 45 dias), **dólar** (reage a tudo na hora). O
+argumento é econômico, não estatístico: o AIC e o ajuste do VAR são os mesmos em
+qualquer ordem.
 :::
 ::: {.resp}
 **Trocar a ordem muda a resposta?** Muda. Com o dólar em primeiro, o IPCA acumulado
 em 12 meses depois do choque cai de
 <span data-dado="var.irf_acum.12" data-casas="2"></span> para
-<span data-dado="var.irf_acum_inv" data-casas="2"></span> p.p. A ordem é uma
-**hipótese econômica** e precisa ser defendida.
+<span data-dado="var.irf_acum_inv" data-casas="2"></span> p.p. Como é uma escolha
+sua, é uma **hipótese econômica** e precisa ser defendida (e vale mostrar a outra
+ordem como teste de robustez).
 :::
 :::
 :::
 :::
 
+[]{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}

@@ -335,6 +335,7 @@
     ys.forEach((y) => texto(gErro, xb + wn / 2 + 40, y + 6, "ε", { class: "anot c-roxo", "text-anchor": "middle" }));
     // passo 4: a ordem de Cholesky
     const gOrdem = el("g", {}, svg);
+    texto(gOrdem, xb, 362, "ordem escolhida por você (= ordem das colunas)", { class: "anot pequena c-roxo", "text-anchor": "middle" });
     ["1º", "2º", "3º"].forEach((o, i) => texto(gOrdem, xb - wn / 2 + 20, ys[i] + 6, o, { class: "anot pequena c-roxo", "text-anchor": "middle" }));
     cena(caixa, (q, anim) => {
       vis(gProp, q >= 1, anim); vis(gCruz, q >= 2, anim); vis(tCoef, q >= 2, anim);
