@@ -327,8 +327,18 @@
     const k = D.var.ordem;
     const tCoef = texto(svg, (xa + xb) / 2, 392, `3 equações × (3 variáveis × ${k} defasagens + constante) = ${3 * (3 * k + 1)} coeficientes`,
                         { class: "anot c-marca", "text-anchor": "middle" });
+    // passo 3: os erros do mesmo mês são correlacionados (linhas tracejadas entre os ε)
+    const gErro = el("g", {}, svg);
+    texto(gErro, xb + wn / 2 + 20, 22, "ε do mesmo mês", { class: "anot pequena c-roxo" });
+    [[0, 1], [1, 2]].forEach(([i, j]) => el("line", { x1: xb + wn / 2 + 40, x2: xb + wn / 2 + 40, y1: ys[i] + 14, y2: ys[j] - 14,
+                                                       class: "seta-contemp", "stroke-dasharray": "4 6" }, gErro));
+    ys.forEach((y) => texto(gErro, xb + wn / 2 + 40, y + 6, "ε", { class: "anot c-roxo", "text-anchor": "middle" }));
+    // passo 4: a ordem de Cholesky
+    const gOrdem = el("g", {}, svg);
+    ["1º", "2º", "3º"].forEach((o, i) => texto(gOrdem, xb - wn / 2 + 20, ys[i] + 6, o, { class: "anot pequena c-roxo", "text-anchor": "middle" }));
     cena(caixa, (q, anim) => {
-      vis(gProp, q >= 1, anim); vis(gCruz, q >= 2, anim); vis(tCoef, q >= 2, anim); vis(gCont, q >= 3, anim);
+      vis(gProp, q >= 1, anim); vis(gCruz, q >= 2, anim); vis(tCoef, q >= 2, anim);
+      vis(gErro, q === 3, anim); vis(gCont, q >= 4, anim); vis(gOrdem, q >= 4, anim);
     });
   }
 
@@ -460,7 +470,7 @@
           : `<b>Explosivo:</b> maior autovalor de Φ em módulo = ${num(mod, 2)} ≥ 1. O choque nunca some: o VAR em nível não faz sentido.`;
       }
     }
-    const PRESETS = [[0.5, 0, 0, 0.5], [0.5, 0, 0.4, 0.5], [1.02, 0, 0.4, 0.5]];
+    const PRESETS = [[0.5, 0, 0, 0.5], [0.5, 0, 0.4, 0.5], [1.02, 0, 0.4, 0.5], [0.5, 0, 0.4, 0.95]];
     cena(caixa, (k) => {
       const p = PRESETS[Math.min(k, PRESETS.length - 1)];
       cs.forEach((c, i) => { c.v = p[i]; });
@@ -741,14 +751,14 @@
     });
   }
 
-  function montarOOS() {
-    const caixa = $("#g-oos");
-    if (!caixa) return;
-    const P = D.pares.VALE3_BRAP4, J = D.janelas, n = P.z_t.length;
+  function montarOOS(id = "#g-oos", chave = "VALE3_BRAP4") {
+    const caixa = $(id);
+    if (!caixa || !D.pares[chave]) return;
+    const P = D.pares[chave], J = D.janelas, n = P.z_t.length;
     const W = 760, H = 520, x0 = 60, x1 = 740;
     const svg = novoSvg(caixa, W, H);
     const sx = escala(0, n - 1, x0, x1);
-    const zl = Math.max(...P.z_t.map(Math.abs)) + 0.5, sz = escala(-4, zl, 310, 30);
+    const zl = Math.max(4, ...P.z_t) + 0.5, zb = Math.min(-4, ...P.z_t) - 0.3, sz = escala(zb, zl, 310, 30);
     texto(svg, x0, 18, `z-score do spread fora da amostra (${P.datas_t[0].slice(8, 10)}/${P.datas_t[0].slice(5, 7)}/${P.datas_t[0].slice(0, 4)} em diante)`, { class: "anot pequena fraco" });
     const gPos = el("g", {}, svg);
     let ini = null;
@@ -763,7 +773,7 @@
     [[J.entrada, "linha-banda"], [-J.entrada, "linha-banda"], [J.stop, "linha-stop"], [-J.stop, "linha-stop"]].forEach(([v, c]) =>
       el("line", { x1: x0, x2: x1, y1: sz(v), y2: sz(v), class: c }, gB));
     el("line", { x1: x0, x2: x1, y1: sz(0), y2: sz(0), class: "linha-ref" }, gB);
-    eixoY(gB, sz, -4, zl, x0, x0, 4, 0);
+    eixoY(gB, sz, zb, zl, x0, x0, 4, 0);
     const pz = el("path", { d: caminho(P.z_t.map((_, i) => sx(i)), P.z_t.map(sz)), class: "linha-spread" }, svg);
     const iz = P.i_zmax;
     const gMax = el("g", {}, svg);
@@ -910,9 +920,60 @@
     }
   }
 
+  /* equação do VAR: do AR(1) do IPCA até o sistema estimado, termo a termo */
+  function montarEqVar() {
+    const caixa = $("#eq-var");
+    if (!caixa) return;
+    const q = (s) => [...caixa.querySelectorAll(s)];
+    const cruz = q(".t-cruz"), lag = q(".t-lag"), outras = q(".eq-outra"), mat = q(".eq-matriz"), est = q(".eq-estimada");
+    // termos dentro da linha somem de verdade (display: none), para o ε não ficar solto no fim
+    const mostra = (ns, on, anim, extra = {}) => ns.forEach((n) => {
+      const emLinha = n.classList.contains("t");
+      if (on && emLinha) n.style.display = "inline-block";
+      gsap.to(n, { autoAlpha: on ? 1 : 0, y: on ? 0 : 8, duration: anim ? 0.45 : 0, overwrite: true, ...extra,
+                   onComplete: () => { if (!on && emLinha) n.style.display = "none"; } });
+    });
+    cena(caixa, (k, anim) => {
+      mostra(cruz, k >= 1, anim);
+      cruz.forEach((n) => n.classList.toggle("realce", k === 1));
+      mostra(lag, k >= 2, anim); mostra(outras, k >= 2, anim, { stagger: anim ? 0.2 : 0 });
+      mostra(mat, k >= 3, anim); mostra(est, k >= 4, anim);
+      if (anim && k === 1) gsap.fromTo(cruz, { scale: 1.15 }, { scale: 1, duration: 0.5, ease: "back.out(2)" });
+    });
+  }
+
+  /* código do VAR: cada passo acende um bloco e mostra a saída */
+  function montarCodVar() {
+    const caixa = $("#cod-var");
+    if (!caixa) return;
+    const linhas = [...caixa.querySelectorAll(".lc")], saidas = [...caixa.querySelectorAll(".saida")];
+    cena(caixa, (k, anim) => {
+      linhas.forEach((l) => {
+        const g = +l.dataset.g;
+        gsap.to(l, { autoAlpha: g > k ? 0 : g === k ? 1 : 0.4, x: g > k ? -12 : 0, duration: anim ? 0.35 : 0, overwrite: true });
+        l.classList.toggle("ativa", g === k);
+      });
+      saidas.forEach((s) => gsap.to(s, { autoAlpha: +s.dataset.g <= k ? 1 : 0, duration: anim ? 0.4 : 0,
+                                          delay: anim && +s.dataset.g === k ? 0.6 : 0, overwrite: true }));
+    });
+  }
+
+  const montarOOS2 = () => montarOOS("#g-oos2", "SANB11_BBDC4");
+
+  /* botão de copiar o prompt sugerido */
+  function montarPrompt() {
+    const b = $("#prompt-ia .copiar"), pre = $("#prompt-ia pre");
+    if (!b || !pre) return;
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      navigator.clipboard.writeText(pre.innerText).then(() => { b.textContent = "copiado"; setTimeout(() => { b.textContent = "copiar"; }, 1500); });
+    });
+  }
+
   function iniciar() {
-    for (const f of [montarNumeros, montarEspuria, montarPetr, montarMacro, montarVarDiag, montarGranger, montarIrf, montarSimVar,
-                     montarCoint, montarBeta, montarEG, montarRegras, montarOOS, montarVarredura, montarOverfit, montarCronometros]) {
+    for (const f of [montarNumeros, montarEspuria, montarPetr, montarMacro, montarEqVar, montarCodVar, montarVarDiag, montarGranger,
+                     montarIrf, montarSimVar, montarCoint, montarBeta, montarEG, montarRegras, () => montarOOS(), montarOOS2,
+                     montarVarredura, montarOverfit, montarPrompt, montarCronometros]) {
       try { f(); } catch (e) { console.error("[lab06]", f.name, e); }
     }
     for (const s of document.querySelectorAll(".reveal .slides > section")) atualizar(s, false);

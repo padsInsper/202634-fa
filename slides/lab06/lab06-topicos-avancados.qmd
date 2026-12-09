@@ -61,7 +61,7 @@ Ao final, você deve ser capaz de:
 - reconhecer uma **regressão espúria** entre séries que andam juntas;
 - ler um **VAR**: causalidade de Granger e resposta ao impulso;
 - testar **cointegração** e montar as regras de um **pair trading**;
-- desconfiar de um **backtest** bonito demais.
+- desconfiar de um **backtest** bonito demais (muitos testes).
 :::
 :::
 ::: {}
@@ -71,8 +71,7 @@ Ao final, você deve ser capaz de:
 1. **Séries que andam juntas**
 2. **Modelos VAR**
 3. **Cointegração e pair trading**
-4. **Machine learning em finanças**
-5. **Exercício**: caça aos pares, com dados da B3
+4. **Exercício**: caça aos pares, com dados da B3
 :::
 
 ::: {.caixa .exercicio}
@@ -116,6 +115,11 @@ relação é espúria (Granger e Newbold, 1974).
 Em 500 pares independentes, **<span id="esp-pct"></span>%** dão |t| > 1,96. Com
 preços, o que fazer antes de rodar uma regressão entre duas séries?
 :::
+::: {.resp}
+**Resposta.** Testar raiz unitária (ADF) em cada série. Se as duas forem I(1), ou
+você trabalha com **retornos**, ou testa se são **cointegradas**: aí, e só aí, a
+regressão em nível faz sentido.
+:::
 :::
 
 ::: {.miudo-caixa .miudo}
@@ -127,39 +131,7 @@ preços, o que fazer antes de rodar uma regressão entre duas séries?
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
-
-## Quiz 1: PETR4 e PETR3
-
-::: {.colunas}
-::: {style="flex:1.6"}
-::: {.caixa .exercicio}
-[Pergunta 1]{.rotulo}
-
-Desde 2019, a correlação entre os preços de **PETR4** e **PETR3** (mesma empresa,
-ações preferenciais e ordinárias) é <span data-dado="petr.corr_nivel" data-casas="3"></span>.
-O teste de cointegração de Engle-Granger, a 5%, diz que elas são cointegradas?
-
-::: {.alternativas}
-- **A** sim, com correlação desse tamanho é certo
-- **B** não
-:::
-:::
-
-::: {.caixa .ideia .fragment}
-[Resposta: B]{.rotulo}
-
-Valor-p = <span data-dado="petr.p_coint" data-casas="2"></span>. A **razão** entre os
-preços muda com o tempo (dividendos, prêmio de controle) e não volta a um nível fixo.
-
-::: {#g-petr}
-:::
-:::
-:::
-::: {}
-::: {.cronometro data-segundos="30" data-formato="só a letra"}
-:::
-:::
-:::
+[]{.fragment .passo}
 
 ## Modelos VAR {.secao}
 
@@ -187,13 +159,67 @@ a <span data-dado="var.fim"></span>: IPCA do mês, variação da Selic e variaç
 **Selic** (série 4189): usamos a **variação** no mês, porque o nível tem tendência.
 :::
 ::: {}
-**Dólar** (série 3698, média do mês): variação em %. No maior choque da amostra, o que
-acontece com o IPCA nos meses seguintes?
+**Dólar** (série 3698, média do mês): variação em %. Em destaque, o maior choque da
+amostra e os 6 meses seguintes. Quanto de um choque desses vira inflação, e quando? É a
+pergunta que o **VAR** vai responder daqui a pouco.
 :::
 :::
 :::
 :::
 
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## A equação do VAR
+
+::: {.colunas}
+::: {style="flex:2.1"}
+<div class="eq-var" id="eq-var">
+<div class="eq-titulo">uma equação por variável, todas com o mesmo lado direito</div>
+<div class="eq-linha" data-l="0"><span class="eq-y c-ipca">IPCA<sub>t</sub></span> = <span class="t t-c">c<sub>1</sub></span> <span class="t t-prop">+ φ<sub>11</sub>·IPCA<sub>t−1</sub></span> <span class="t t-cruz">+ φ<sub>12</sub>·Selic<sub>t−1</sub> + φ<sub>13</sub>·dólar<sub>t−1</sub></span> <span class="t t-lag">+ … (até t − p)</span> <span class="t t-erro">+ ε<sub>1,t</sub></span></div>
+<div class="eq-linha eq-outra" data-l="1"><span class="eq-y c-selic">Selic<sub>t</sub></span> = c<sub>2</sub> + φ<sub>21</sub>·IPCA<sub>t−1</sub> + φ<sub>22</sub>·Selic<sub>t−1</sub> + φ<sub>23</sub>·dólar<sub>t−1</sub> + … + ε<sub>2,t</sub></div>
+<div class="eq-linha eq-outra" data-l="2"><span class="eq-y c-dolar">dólar<sub>t</sub></span> = c<sub>3</sub> + φ<sub>31</sub>·IPCA<sub>t−1</sub> + φ<sub>32</sub>·Selic<sub>t−1</sub> + φ<sub>33</sub>·dólar<sub>t−1</sub> + … + ε<sub>3,t</sub></div>
+<div class="eq-matriz">
+<span class="eq-bloco">y<sub>t</sub> = c + Φ<sub>1</sub> y<sub>t−1</sub> + … + Φ<sub>p</sub> y<sub>t−p</sub> + ε<sub>t</sub></span>
+<span class="eq-nota">y<sub>t</sub> = (IPCA, Selic, dólar)<sub>t</sub> · Φ<sub>j</sub>: matriz 3 × 3 · Cov(ε<sub>t</sub>) = Σ</span>
+</div>
+<div class="eq-estimada">
+<div class="eq-titulo">a equação do IPCA, estimada com os dados do BC (alguns termos)</div>
+<div class="eq-linha"><span class="eq-y c-ipca">IPCA<sub>t</sub></span> = <span data-dado="var.coef.const" data-casas="3"></span> <span data-dado="var.coef.ipca_txt"></span>·IPCA<sub>t−1</sub> <span data-dado="var.coef.dselic_txt"></span>·Selic<sub>t−1</sub> <span data-dado="var.coef.cambio_txt"></span>·dólar<sub>t−1</sub> + … + <b class="c-dolar"><span data-dado="var.coef.cambio_lags.3" data-casas="3"></span>·dólar<sub>t−4</sub></b> + …</div>
+</div>
+</div>
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+Comece pelo conhecido: um **AR(1)** para o IPCA. A inflação de hoje depende da de
+ontem (inércia) e de um choque novo, ε.
+:::
+::: {}
+O VAR acrescenta o **passado das outras séries**: a Selic e o dólar do mês anterior
+também entram na equação do IPCA.
+:::
+::: {}
+E faz o mesmo para **cada variável**, com até **p** defasagens. Aqui o AIC escolheu
+p = <span data-dado="var.ordem" data-casas="0"></span>. Cada equação é um MQO comum.
+:::
+::: {}
+Em forma de matriz: **Φ<sub>j</sub>** guarda os efeitos de t − j, e **Σ** guarda a
+correlação dos choques **do mesmo mês**, que o VAR não explica (já voltamos a isso).
+:::
+::: {}
+Estimado: o dólar do mês anterior quase não pesa (coeficiente perto de zero), mas o de
+**quatro meses atrás** entra com <span data-dado="var.coef.cambio_lags.3" data-casas="3"></span>:
+cada 1% de alta do dólar vira uns <span data-dado="var.coef.cambio_lags.3" data-casas="2"></span>
+p.p. de IPCA quatro meses depois. Ler coeficiente por coeficiente cansa: por isso
+existe a **resposta ao impulso**.
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
@@ -219,9 +245,75 @@ Depois, o **passado das outras**: o dólar de meses atrás pode ajudar a prever 
 de hoje. São muitos coeficientes, por isso o VAR pede séries longas.
 :::
 ::: {}
-O que acontece **no mesmo mês** fica nos erros correlacionados. Para separar, a
-decomposição de Cholesky impõe uma **ordem**: da mais lenta (IPCA) para a mais rápida
-(dólar). Trocar a ordem muda a resposta ao impulso?
+E o que acontece **no mesmo mês**? O VAR não explica: fica nos erros ε, e eles são
+**correlacionados** (num mês de dólar em disparada, o IPCA e a Selic também se mexem).
+Para perguntar "e se **só** o dólar levasse um choque?", é preciso separar os choques.
+:::
+::: {}
+A **decomposição de Cholesky** separa impondo uma **ordem**: quem vem antes pode
+afetar quem vem depois no mesmo mês, nunca o contrário (setas roxas). Da mais lenta à
+mais rápida: **IPCA** (preços remarcam devagar), **Selic** (o Copom se reúne a cada 45
+dias), **dólar** (reage a tudo na hora).
+:::
+::: {.resp}
+**Trocar a ordem muda a resposta?** Muda. Com o dólar em primeiro, o IPCA acumulado
+em 12 meses depois do choque cai de
+<span data-dado="var.irf_acum.12" data-casas="2"></span> para
+<span data-dado="var.irf_acum_inv" data-casas="2"></span> p.p. A ordem é uma
+**hipótese econômica** e precisa ser defendida.
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Ajustando o VAR no Python
+
+::: {.colunas}
+::: {style="flex:1.6"}
+```{=html}
+<div class="codigo-var" id="cod-var">
+<div class="lc" data-g="0"><span class="cm"># 1. uma coluna por série, já estacionárias, na ordem de Cholesky</span></div>
+<div class="lc" data-g="0">dados = macro[["ipca", "dselic", "cambio"]]</div>
+<div class="lc lc-vazia" data-g="0"> </div>
+<div class="lc" data-g="1"><span class="cm"># 2. ajusta o VAR; o AIC escolhe o número de defasagens</span></div>
+<div class="lc" data-g="1"><span class="kw">from</span> statsmodels.tsa.api <span class="kw">import</span> VAR</div>
+<div class="lc" data-g="1">res = VAR(dados).fit(maxlags=<span class="nu">12</span>, ic=<span class="st">"aic"</span>)</div>
+<div class="lc" data-g="1">res.k_ar <span class="saida" data-g="1">→ <span data-dado="var.ordem" data-casas="0"></span> defasagens</span></div>
+<div class="lc lc-vazia" data-g="1"> </div>
+<div class="lc" data-g="2"><span class="cm"># 3. Granger: o passado do dólar ajuda a prever o IPCA?</span></div>
+<div class="lc" data-g="2">res.test_causality(<span class="st">"ipca"</span>, [<span class="st">"cambio"</span>], kind=<span class="st">"f"</span>).pvalue</div>
+<div class="lc" data-g="2"><span class="saida" data-g="2">→ valor-p <span data-dado="var.granger_cambio_ipca.p" data-casas="3"></span></span></div>
+<div class="lc lc-vazia" data-g="2"> </div>
+<div class="lc" data-g="3"><span class="cm"># 4. resposta ao impulso (Cholesky na ordem das colunas)</span></div>
+<div class="lc" data-g="3">irf = res.irf(<span class="nu">12</span>)</div>
+<div class="lc" data-g="3">irf.plot(orth=<span class="kw">True</span>, impulse=<span class="st">"cambio"</span>, response=<span class="st">"ipca"</span>)</div>
+</div>
+```
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+**Dados**: um DataFrame com uma coluna por série. Use séries **estacionárias** (IPCA
+do mês, variações da Selic e do dólar). A **ordem das colunas** vira a ordem de
+Cholesky.
+:::
+::: {}
+**Ajuste**: `VAR(dados).fit` estima as 3 equações por MQO, testando de 1 a 12
+defasagens e ficando com a de menor AIC.
+:::
+::: {}
+**Granger**: `test_causality` compara o VAR com e sem as defasagens do dólar na
+equação do IPCA (teste F).
+:::
+::: {}
+**Resposta ao impulso**: `irf` aplica as equações estimadas mês a mês depois de um
+choque. É o gráfico de dois slides adiante. Tudo isso roda no notebook do Lab 6.
 :::
 :::
 :::
@@ -253,14 +345,21 @@ próprio Y. Teste F: o VAR com e sem as defasagens de X.
 **IPCA → dólar**: o passado da inflação não ajuda a prever o câmbio.
 :::
 ::: {}
-O resultado depende da amostra: começando em outros anos, o valor-p passa de 0,05.
-E Granger mede **precedência preditiva**, não causa. O que poderia mover o dólar e,
-meses depois, os preços?
+O resultado depende da amostra: começando em 2014, o valor-p passa de 0,05. E Granger
+mede **precedência preditiva**, não causa. O que poderia mover o dólar e, meses
+depois, os preços?
+:::
+::: {.resp}
+**Resposta.** Uma terceira causa: risco fiscal, crise eleitoral, alta de juros nos
+EUA, preço do petróleo. Ela derruba o real **hoje** e encarece importados e
+combustíveis **depois**. O dólar chega antes, por isso "Granger-causa", mesmo sem ser
+a única causa.
 :::
 :::
 :::
 :::
 
+[]{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
@@ -275,12 +374,14 @@ meses depois, os preços?
 ::: {}
 ::: {.legendas .leg-alta}
 ::: {}
-A pergunta: se o dólar sobe **um desvio padrão acima do esperado** num mês, o que
-acontece com o IPCA nos 12 meses seguintes?
+**Saída do VAR** que acabamos de estimar (IPCA, Selic e dólar, <span data-dado="var.ordem" data-casas="0"></span>
+defasagens, Cholesky nessa ordem). A pergunta: se o dólar sobe **um desvio padrão
+acima do esperado** num mês, o que acontece com o IPCA nos 12 meses seguintes?
 :::
 ::: {}
-O efeito começa **pequeno** e chega ao **pico no 4º mês**: produtos importados e
-insumos demoram a chegar à prateleira.
+Cada barra sai das equações do VAR, aplicadas mês a mês depois do choque. O efeito
+começa **pequeno** e chega ao **pico no 4º mês** (o coeficiente de dólar<sub>t−4</sub>):
+produtos importados e insumos demoram a chegar à prateleira.
 :::
 ::: {}
 A faixa é o **intervalo de 90%**. Ela só se afasta do zero entre o 4º e o 6º mês.
@@ -289,10 +390,18 @@ A faixa é o **intervalo de 90%**. Ela só se afasta do zero entre o 4º e o 6º
 Somando os 12 meses, o choque vira inflação a mais. A resposta é linear: um choque
 de 10% no dólar daria quanto de IPCA acumulado?
 :::
+::: {.resp}
+**Resposta.** O choque do gráfico é de <span data-dado="var.dp_choque" data-casas="1"></span>%
+e gera <span data-dado="var.irf_acum.12" data-casas="2"></span> p.p. Regra de três:
+10% dariam uns **<span data-dado="var.acum_10pct" data-casas="2"></span> p.p.** de IPCA
+em 12 meses, um repasse cambial de cerca de
+<span data-dado="var.acum_10pct" data-casas="0" data-mult="10"></span>%.
+:::
 :::
 :::
 :::
 
+[]{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
@@ -330,19 +439,25 @@ Com φ₂₁ = 0,4, o choque em y₁ **passa** para y₂ e depois se dissipa.
 Com φ₁₁ acima de 1, o sistema **explode**. Mexa nos controles: que combinação deixa
 a resposta mais longa sem explodir?
 :::
+::: {.resp}
+**Resposta.** Deixar o maior autovalor de Φ **perto de 1, mas abaixo**: por exemplo,
+φ₂₂ = 0,95 com φ₂₁ = 0,4. y₂ guarda o choque por muito tempo (persistência alta),
+como a inflação com inércia.
+:::
 :::
 :::
 :::
 
 []{.fragment .passo}
 []{.fragment .passo}
+[]{.fragment .passo}
 
-## Quiz 2: Granger e causa
+## Quiz 1: Granger e causa
 
 ::: {.colunas}
 ::: {style="flex:1.6"}
 ::: {.caixa .exercicio}
-[Pergunta 2]{.rotulo}
+[Pergunta 1]{.rotulo}
 
 Num VAR mensal, as **buscas no Google por "dólar"** Granger-causam o IPCA, com
 valor-p de 0,01. Qual a leitura correta?
@@ -393,22 +508,30 @@ Quando duas séries andam soltas, mas presas uma à outra por uma relação de l
 
 ::: {.legendas .leg-media}
 ::: {}
-Cointegradas (simuladas): cada série vagueia, mas o **spread volta para a média**.
-A cada período, Y corrige uma fração α do desvio: é o termo de **correção de erros**
-do VECM.
+O **spread** é a distância entre as duas séries, Y − X (no gráfico de baixo). No
+pair trading, é ele que você compra ou vende. Cointegradas (simuladas): cada série
+vagueia, mas o **spread volta para a média**. A cada período, Y corrige uma fração α do
+desvio: é o termo de **correção de erros** do VECM.
 :::
 ::: {}
 Só correlacionadas: os retornos andam juntos, mas nada puxa o spread de volta. Ele
 **vagueia** como os preços.
 :::
 ::: {}
-Com α pequeno, a volta existe mas **demora**. Para quem opera o spread, o que é pior:
-α pequeno ou spread que não volta?
+Com α pequeno, a volta existe mas **demora**. Você apostou que o spread volta. O que é
+pior para essa aposta: um spread que volta **devagar** (α pequeno) ou um spread que
+**não volta**?
+:::
+::: {.resp}
+**Resposta.** O que não volta é muito pior: a perda não tem limite, e só o stop
+salva. Com α pequeno a aposta ainda funciona em média, mas custa **tempo**: o capital
+fica parado, o aluguel das ações corre, e o desvio pode bater no stop antes de voltar.
 :::
 :::
 :::
 :::
 
+[]{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
 
@@ -487,10 +610,17 @@ crítico de Engle-Granger de −3,34 a 5% (não o do ADF comum). Valor-p =
 VALE3, o valor-p vira <span data-dado="pares.VALE3_BRAP4.p_inv" data-casas="3"></span>: o
 teste não é simétrico. Isso garante o futuro?
 :::
+::: {.resp}
+**Resposta.** Não. O teste diz que o spread **voltou** à média **na formação**. Nada
+obriga a relação a continuar: a empresa muda a estrutura, paga dividendos diferentes,
+o mercado reprecifica. E um valor-p perto de 0,05 que some quando trocamos a ordem é
+um sinal fraco. Daqui a dois slides, o que aconteceu de fato.
+:::
 :::
 :::
 :::
 
+[]{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
@@ -524,10 +654,17 @@ relação tenha quebrado. Fecha e só volta quando o z retornar para dentro das 
 Faixas coloridas: o tempo com posição aberta. Por que não esperar o spread voltar,
 em vez de usar stop?
 :::
+::: {.resp}
+**Resposta.** Porque talvez ele **não volte**: a cointegração pode ter acabado. Sem
+stop, uma relação quebrada vira perda sem limite. Além disso, enquanto espera, você
+paga aluguel das ações vendidas e deixa capital parado. O stop troca uma perda pequena
+e certa por proteção contra a perda grande.
+:::
 :::
 :::
 :::
 
+[]{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
@@ -560,6 +697,12 @@ Resultado no período: <span data-dado="pares.VALE3_BRAP4.ret_total" data-casas=
 antes de custos de corretagem e de aluguel de ações. O stop limitou o estrago. Quantas
 vezes você testaria pares antes de achar um que "funciona"?
 :::
+::: {.resp}
+**Resposta.** Quanto mais pares você testa, mais fácil achar um que "funcionou" por
+sorte. Por isso é preciso **contar os testes** e julgar o par escolhido com essa conta
+na mão. É o que fazemos nos próximos slides: primeiro um par que deu certo, depois
+quantos pares a varredura testou.
+:::
 :::
 :::
 :::
@@ -567,13 +710,58 @@ vezes você testaria pares antes de achar um que "funciona"?
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
+[]{.fragment .passo}
 
-## Quiz 3: muitos testes
+## Um par que funcionou: SANB11 e BBDC4
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-oos2}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+Dois **bancos de varejo**: mesmo setor regulado, mesmo ciclo de crédito e de juros.
+Mesmas janelas e mesmas regras do par anterior, sem reestimar nada. θ =
+<span data-dado="pares.SANB11_BBDC4.theta"></span>.
+:::
+::: {}
+Fora da amostra: **<span data-dado="pares.SANB11_BBDC4.n_trades" data-casas="0"></span>
+operações** completas, <span data-dado="pares.SANB11_BBDC4.taxa_acerto" data-casas="0"></span>%
+com ganho. O spread cruza a média várias vezes, como a teoria promete.
+:::
+::: {}
+Uma operação bateu no **stop** (z = <span data-dado="pares.SANB11_BBDC4.z_max" data-casas="1"></span>
+em <span data-dado="pares.SANB11_BBDC4.data_zmax"></span>), e a estratégia esperou o z
+voltar para as bandas antes de entrar de novo.
+:::
+::: {}
+Resultado: **<span data-dado="pares.SANB11_BBDC4.ret_total" data-casas="1"></span>%**,
+antes de custos. Mas leia as letras miúdas: o valor-p de Engle-Granger na formação foi
+<span data-dado="pares.SANB11_BBDC4.p" data-casas="3"></span>, **acima de 5%**.
+:::
+::: {.resp}
+**Honestidade.** Achamos este par depois de rodar 930 regressões. Entre os pares com
+motivo econômico, os que passaram a 5% (VALE3 × BRAP4, VALE3 × CSNA3) **perderam**
+fora da amostra. Este exemplo mostra como a estratégia funciona quando funciona, não
+prova que ela funciona.
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Quiz 2: muitos testes
 
 ::: {.colunas}
 ::: {style="flex:1.6"}
 ::: {.caixa .exercicio}
-[Pergunta 3]{.rotulo}
+[Pergunta 2]{.rotulo}
 
 Pegamos <span data-dado="varredura.n_ativos" data-casas="0"></span> ações da B3 e
 testamos cointegração em **todos os <span data-dado="varredura.n" data-casas="0"></span> pares**,
@@ -631,6 +819,12 @@ Fora da amostra, pares que continuam cointegrados:
 **<span data-dado="varredura.n_sobrevive" data-casas="0"></span>**. Que critério, antes do
 teste, teria evitado os campeões sem sentido?
 :::
+::: {.resp}
+**Resposta.** Exigir um **motivo econômico antes de olhar os dados**: mesma empresa,
+holding e controlada, mesmo setor. TAEE11 × VIVT3 (energia e telefonia) não tem
+nada que prenda uma à outra. E, se testar muitos pares, corrigir o nível de
+significância pelo número de testes (Bonferroni: 5% / 465).
+:::
 :::
 :::
 :::
@@ -638,112 +832,27 @@ teste, teria evitado os campeões sem sentido?
 []{.fragment .passo}
 []{.fragment .passo}
 []{.fragment .passo}
+[]{.fragment .passo}
 
-## Machine learning em finanças {.secao}
-
-::: {.miudo}
-O mesmo problema da varredura, em escala industrial: testar muitas ideias e guardar a melhor.
-:::
-
-## Overfitting de backtest
+## Feijões verdes
 
 ::: {.colunas}
-::: {style="flex:1.6"}
-::: {#g-overfit}
-:::
-:::
-::: {}
-::: {.legendas .leg-alta}
-::: {}
-<span data-dado="overfit.n" data-casas="0"></span> estratégias de **cruzamento de médias
-móveis** no Ibovespa: comprado quando a média curta está acima da longa, fora quando
-não está.
-:::
-::: {}
-A **campeã** dentro da amostra: médias de <span data-dado="overfit.melhor.curta" data-casas="0"></span>
-e <span data-dado="overfit.melhor.longa" data-casas="0"></span> dias, com Sharpe de
-<span data-dado="overfit.melhor.sis"></span>.
-:::
-::: {}
-Fora da amostra, Sharpe de <span data-dado="overfit.melhor.soos"></span>: a
-<span data-dado="overfit.rank_oos" data-casas="0"></span>ª de
-<span data-dado="overfit.n" data-casas="0"></span>, abaixo de só comprar o índice
-(<span data-dado="overfit.ibov_oos"></span>).
-:::
-::: {}
-Se o desempenho se repetisse, os pontos estariam na diagonal. A correlação entre
-dentro e fora é <span data-dado="overfit.corr"></span>. Com milhares de features e
-hiperparâmetros, o que acontece com esse problema?
-:::
-:::
-:::
-:::
+::: {style="flex:1.9"}
+![](recursos/img/xkcd_882_lado_a_lado.png){.xkcd fig-alt="Tirinha xkcd 882: cientistas testam 20 cores de jujuba contra acne; só a verde dá p < 0,05 e vira manchete."}
 
-[]{.fragment .passo}
-[]{.fragment .passo}
-[]{.fragment .passo}
-
-## Quiz 4: o LSTM de 90%
-
-::: {.colunas}
-::: {style="flex:1.6"}
-::: {.caixa .exercicio}
-[Pergunta 4]{.rotulo}
-
-Um colega treinou um LSTM que acerta a **direção do retorno diário** do Ibovespa em
-**90%** dos dias do backtest. O que é mais provável?
-
-::: {.alternativas}
-- **A** ele achou uma ineficiência e vai ficar rico
-- **B** há vazamento de dados ou overfitting
-- **C** LSTMs funcionam bem com séries financeiras
+::: {.credito}
+xkcd 882, "Significant", de Randall Munroe ([xkcd.com/882](https://xkcd.com/882/)), licença CC BY-NC 2.5.
 :::
 :::
-
-::: {.caixa .ideia .fragment}
-[Resposta: B]{.rotulo}
-
-Modelos bons em direção diária mal passam de 55%. Perguntas para o colega: a
-normalização usou o período todo? Quantas configurações foram testadas? O teste é um
-período **inteiro** posterior ao treino?
-:::
-:::
-::: {}
-::: {.cronometro data-segundos="30" data-formato="só a letra"}
-:::
-:::
-:::
-
-## Usos de machine learning em finanças
-
-::: {.colunas}
 ::: {}
 ::: {.caixa .ideia}
-[Onde costuma ajudar]{.rotulo}
+[A mesma varredura]{.rotulo}
 
-- **Texto**: notícias, fatos relevantes, *earnings calls* (LLMs para sentimento e
-  extração de eventos, como os *Key Developments* do Capital IQ).
-- **Volatilidade e risco**: o sinal é forte (clusters), e features como volume e
-  volatilidade implícita ajudam o GARCH.
-- **Crédito e fraude**: muitos dados rotulados, sinal estável.
-- **Execução**: dividir ordens grandes para reduzir impacto.
-:::
-:::
-::: {}
-::: {.caixa .atencao}
-[Onde costuma falhar]{.rotulo}
+Jujubas causam acne? Não. De que cor? Testam **20 cores**, a 5%. Uma dá p < 0,05,
+só por acaso, e vira manchete: "jujuba verde causa acne".
 
-- **Prever retorno**: pouco sinal e muito ruído.
-- **Padrões que mudam**: o que valia em 2020 pode não valer em 2026.
-- **Concorrência**: quando um padrão é descoberto, ele é arbitrado.
-- **Muitos testes**: como na varredura e nas médias móveis.
-:::
-
-::: {.caixa}
-[Defesas]{.rotulo}
-
-Validação **no tempo**, um período de teste intocado, contar quantos testes foram
-feitos, e comparar com o modelo simples.
+Trocando cor por par de ações: testamos <span data-dado="varredura.n" data-casas="0"></span>
+pares e publicamos o campeão. A manchete seria "TAEE11 e VIVT3 são cointegradas".
 :::
 :::
 :::
@@ -797,6 +906,54 @@ roteiro em Python, com `statsmodels`.
 :::
 :::
 
+## Um prompt para começar
+
+::: {.colunas}
+::: {style="flex:1.75"}
+<div class="prompt-ia" id="prompt-ia">
+<button class="copiar" type="button">copiar</button>
+<pre>Estou num curso de Financial Analytics e vou testar uma estratégia
+de pair trading com ações da B3, em Python (pandas, statsmodels, yfinance).
+
+Par: <b>[AÇÃO A]</b> e <b>[AÇÃO B]</b>
+Motivo econômico para serem cointegradas: <b>[escreva aqui, antes de ver os dados]</b>
+
+Escreva um notebook que:
+1. baixe os preços ajustados diários das duas, de 2023-07-01 a 2026-12-03,
+   e trabalhe com o log dos preços;
+2. use 2023-07-01 a 2025-06-30 como formação: estime θ por MQO (log A em
+   log B, com constante), rode o Engle-Granger (stattools.coint) nas duas
+   ordens e o ADF do spread;
+3. padronize o spread com a média e o desvio padrão da formação (z-score);
+4. de 2025-07-01 em diante, sem reestimar nada: entra com |z| > 2, sai com
+   |z| &lt; 0,5, stop com |z| > 3,5; a posição do fechamento de t rende de t
+   para t + 1;
+5. mostre o z-score com as bandas, o resultado acumulado, o número de
+   operações e a taxa de acerto.
+
+Não otimize os parâmetros. Comente cada passo e me avise se algum
+resultado indicar que o par não é cointegrado.</pre>
+</div>
+:::
+::: {}
+::: {.caixa .exercicio}
+[Como usar]{.rotulo}
+
+Copie para o Claude ou o ChatGPT e **complete os colchetes**: o par e o motivo. O
+motivo vem antes dos dados, senão vira feijão verde.
+:::
+
+::: {.caixa .atencao}
+[Antes de postar, confira]{.rotulo}
+
+- θ, média e desvio vêm **só da formação**?
+- O retorno usa a posição de **ontem** (sem olhar o futuro)?
+- Os números batem com a página interativa para o mesmo par?
+- Resultado bom demais? Desconfie primeiro do código.
+:::
+:::
+:::
+
 ## Resumo
 
 ::: {.colunas}
@@ -819,7 +976,7 @@ roteiro em Python, com `statsmodels`.
 - **Cointegração** não é correlação: é um spread que volta para a média.
 - Pair trading precisa de **motivo econômico**, janela de formação e teste fora da
   amostra.
-- Testar muitos pares ou muitas estratégias **fabrica** campeões.
+- Testar muitos pares **fabrica** campeões: são os feijões verdes.
 - Fora da amostra, compare sempre com a estratégia mais simples.
 :::
 :::

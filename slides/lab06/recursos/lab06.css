@@ -285,3 +285,53 @@
 /* ---- vídeo embutido ---------------------------------------------------- */
 .video-yt { aspect-ratio: 16 / 9; width: 100%; }
 .video-yt iframe { width: 100%; height: 100%; border: 0; border-radius: 10px; }
+/* ---- respostas das perguntas nas legendas --------------------------------- */
+.legendas > .resp { border-left: 4px solid var(--turquesa); padding: 6px 0 6px 14px;
+                    background: color-mix(in srgb, var(--turquesa) 9%, transparent); border-radius: 0 8px 8px 0; }
+
+/* ---- equação do VAR -------------------------------------------------------- */
+.eq-var { font-size: 0.74em; line-height: 1.55; }
+.eq-var .eq-titulo { font-size: 0.78em; color: var(--texto-fraco); margin: 0.2em 0 0.25em; }
+.eq-var .eq-linha { margin: 0.15em 0 0.3em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.eq-var .eq-y { font-weight: 700; }
+.eq-var .c-ipca { color: var(--laranja); }
+.eq-var .c-selic { color: var(--roxo); }
+.eq-var .c-dolar { color: var(--azul); }
+.eq-var .t { display: inline-block; border-radius: 6px; padding: 0 3px; transition: background 0.3s; }
+.eq-var .t-prop { background: color-mix(in srgb, var(--laranja) 14%, transparent); }
+.eq-var .t-cruz.realce { background: color-mix(in srgb, var(--marca) 18%, transparent); }
+.eq-var .t-erro { color: var(--roxo); }
+.eq-var .eq-outra { color: var(--texto-fraco); font-size: 0.92em; }
+.eq-var .eq-matriz { margin: 0.6em 0; padding: 0.4em 0.8em; border: 1px solid var(--superficie-borda);
+                     border-radius: 10px; background: var(--superficie); }
+.eq-var .eq-bloco { display: block; font-size: 1.15em; font-weight: 600; }
+.eq-var .eq-nota { display: block; font-size: 0.8em; color: var(--texto-fraco); }
+.eq-var .eq-estimada { margin-top: 0.4em; padding-top: 0.3em; border-top: 1px dashed var(--regua); }
+.eq-var .eq-estimada .eq-linha { white-space: normal; }
+
+/* ---- código do VAR --------------------------------------------------------- */
+.codigo-var { font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.56em; line-height: 1.55;
+              background: var(--superficie); border: 1px solid var(--superficie-borda); border-radius: 12px; padding: 0.7em 1em; }
+.codigo-var .lc { white-space: pre; border-left: 3px solid transparent; padding-left: 0.6em; }
+.codigo-var .lc.ativa { border-left-color: var(--marca); }
+.codigo-var .cm { color: var(--texto-fraco); font-style: italic; }
+.codigo-var .kw { color: var(--roxo); font-weight: 600; }
+.codigo-var .st { color: var(--turquesa); }
+.codigo-var .nu { color: var(--laranja); }
+.codigo-var .saida { color: var(--marca); font-weight: 600; margin-left: 1em; }
+
+/* ---- xkcd e prompt --------------------------------------------------------- */
+.reveal img.xkcd { width: 100%; max-height: 560px; object-fit: contain; background: #fff;
+                   border-radius: 10px; padding: 8px; box-sizing: border-box; }
+.prompt-ia { position: relative; }
+.prompt-ia pre { font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.43em; line-height: 1.45;
+                 white-space: pre-wrap; background: var(--superficie); border: 1px solid var(--superficie-borda);
+                 border-radius: 12px; padding: 0.9em 1.1em; margin: 0; box-shadow: none; width: 100%; }
+.prompt-ia pre b { color: var(--marca); }
+.prompt-ia .copiar { position: absolute; top: 8px; right: 10px; font-size: 0.4em; padding: 3px 10px; cursor: pointer;
+                     border-radius: 6px; border: 1px solid var(--superficie-borda); background: var(--fundo); color: var(--texto); }
+.codigo-var p, .eq-var p, .prompt-ia p { margin: 0 !important; }
+.codigo-var .lc-vazia { height: 0.6em; }
+.prompt-ia pre { box-sizing: border-box; font-size: 0.46em; }
+.prompt-ia .copiar { z-index: 2; }
+.codigo-var .lc { line-height: 1.5; }

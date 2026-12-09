@@ -84,8 +84,34 @@ def backtest(lp, a, b, f, t, ent=ENTRADA, sai=SAIDA, stop=STOP):
     posv = pd.Series(posv, index=z_t.index)
     # a posição decidida no fechamento de t rende de t para t + 1
     ret = posv.shift(1).fillna(0) * (dt[a].diff() - th * dt[b].diff()).fillna(0)
+    # operações completas (abre e fecha dentro da janela): resultado de cada uma, e se fechou no stop
+    ganhos, stops, ini = [], 0, None
+    for i in range(len(posv)):
+        antes = posv.iloc[i - 1] if i > 0 else 0
+        if antes == 0 and posv.iloc[i] != 0:
+            ini = i
+        elif antes != 0 and posv.iloc[i] == 0:
+            ganhos.append(float(ret.iloc[ini + 1:i + 1].sum()))
+            stops += int(abs(z_t.iloc[i]) > stop)
+            ini = None
     return dict(pv=pv, theta=th, adf=adf_stat, z_f=z_f, z_t=z_t, pos=posv, ret=ret,
-                n_ops=int((posv.diff().fillna(posv) != 0).sum()))
+                n_ops=int((posv.diff().fillna(posv) != 0).sum()),
+                n_trades=len(ganhos), n_stops=stops,
+                taxa_acerto=100 * np.mean([g > 0 for g in ganhos]) if ganhos else None)
+
+
+def coef_ipca(res):
+    """Coeficientes da equação do IPCA no VAR: constante e defasagem 1 de cada variável."""
+    p = res.params["ipca"]
+    out = {"const": float(p["const"])}
+    for nome in ["ipca", "dselic", "cambio"]:
+        c = float(p[f"L1.{nome}"])
+        out[nome] = c
+        # texto com sinal para escrever a equação: "+ 0,62" ou "− 0,01"
+        out[f"{nome}_txt"] = ("+ " if c >= 0 else "− ") + f"{abs(c):.3f}".replace(".", ",")
+    # o dólar quase não pesa em t - 1: o efeito aparece nas defasagens mais longas
+    out["cambio_lags"] = [float(p[f"L{j}.cambio"]) for j in range(1, res.k_ar + 1)]
+    return out
 
 
 def sharpe(r):
@@ -140,13 +166,25 @@ def main():
         irf_lo=lo[:, 0, 2].round(4).tolist(), irf_hi=hi[:, 0, 2].round(4).tolist(),
         irf_cambio=irf.orth_irfs[:, 2, 2].round(4).tolist(),
         irf_acum=np.cumsum(irf.orth_irfs[:, 0, 2]).round(4).tolist(),
+        # equação do IPCA estimada, só os coeficientes da defasagem 1 (para o slide da equação)
+        coef=coef_ipca(res),
     )
+    # a mesma resposta com a ordem de Cholesky invertida (dólar primeiro): o IPCA já reage no mês 0
+    inv = VAR(v[["cambio", "dselic", "ipca"]]).fit(k).irf(12).orth_irfs[:, 2, 0]
+    D["var"]["irf_inv"] = inv.round(4).tolist()
+    D["var"]["irf_acum_inv"] = float(inv.sum())
+    D["var"]["irf_mes0_inv"] = float(inv[0])
+    # resposta a um choque de 10% no dólar: a resposta é linear no tamanho do choque
+    D["var"]["acum_10pct"] = float(np.sum(irf.orth_irfs[:, 0, 2]) * 10 / D["var"]["dp_choque"])
     v.to_csv(PASTA / "var_macro.csv")
 
     # ---- 3. pares: Engle-Granger, z-score e backtest -----------------------------
     D["janelas"] = dict(formacao=FORMACAO, negociacao=NEGOCIACAO, entrada=ENTRADA, saida=SAIDA, stop=STOP)
     D["pares"] = {}
-    for a, b in [("VALE3", "BRAP4"), ("GGBR4", "GOAU4")]:
+    # SANB11 x BBDC4: dois bancos de varejo (mesmo setor regulado), o exemplo em que o spread funciona fora
+    # da amostra. Escolhido depois de olhar o resultado de todos os pares: é seleção a posteriori, e o
+    # valor-p de Engle-Granger na formação fica entre 5% e 10%.
+    for a, b in [("VALE3", "BRAP4"), ("GGBR4", "GOAU4"), ("SANB11", "BBDC4")]:
         r = backtest(lp, a, b, FORMACAO, NEGOCIACAO)
         idx_f, idx_t = r["z_f"].index, r["z_t"].index
         dz = r["z_t"].abs().idxmax()
@@ -166,6 +204,8 @@ def main():
             alta_a=alta_a, alta_b=alta_b,
             # quanto o spread anda se os dois sobem juntos o mesmo tanto (em desvios padrão da formação)
             sd_spread=float((lp.loc[idx_f, a] - r["theta"] * lp.loc[idx_f, b]).std()),
+            # operações completas (abertura e fechamento), quantas fecharam no stop e % com ganho
+            n_trades=r["n_trades"], n_stops=r["n_stops"], taxa_acerto=r["taxa_acerto"],
         )
 
     # ---- 4. varredura de todos os pares -------------------------------------------
@@ -235,7 +275,8 @@ def main():
     print("IRF ipca", np.round(vr["irf_ipca"], 3), "lo", np.round(vr["irf_lo"], 3), "hi", np.round(vr["irf_hi"], 3),
           "acum12", vr["irf_acum"][-1])
     for kk, pp in D["pares"].items():
-        print(kk, {q: pp[q] for q in ["p", "theta", "adf", "n_ops", "ret_total", "z_max", "data_zmax"]})
+        print(kk, {q: pp[q] for q in ["p", "p_inv", "theta", "adf", "n_ops", "n_trades", "n_stops",
+                                    "taxa_acerto", "ret_total", "z_max", "data_zmax"]})
     print("varredura", {q: D["varredura"][q] for q in ["n", "n_ativos", "n_sig", "n_esperado", "n_sobrevive", "top", "top_p"]})
     print("overfit", {q: D["overfit"][q] for q in ["n", "melhor", "ibov_is", "ibov_oos", "corr", "rank_oos"]})
     print("tamanho js", SAIDA_JS.stat().st_size)
