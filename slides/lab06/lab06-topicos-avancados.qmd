@@ -854,6 +854,7 @@ Aulas curtas, desenhadas à mão, em inglês (com legendas automáticas):
 - [Página interativa do Lab 6](../../labs/lab06-topicos-avancados.html) e [notebook com dados reais](../../complementar/lab06-pares-var.ipynb)
 - [Tópicos avançados (aula)](../../aulas/avancados.html): VAR, VECM e pair trading, com as fórmulas
 - [Notebook da Paloma: VAR, cointegração e pair trading](../../complementar/var-cointegracao-pairtrading.ipynb)
+- Vídeos: [Cointegration: an introduction](https://www.youtube.com/watch?v=vvTKjm94Ars) (Ben Lambert) e [Pairs trading in Python: cointegration tests and dynamic hedge ratio](https://www.youtube.com/watch?v=_yrv7kb_CRY) (SharpeEdge)
 - Gatev, Goetzmann e Rouwenhorst (2006). *Pairs trading: performance of a relative-value arbitrage rule*. Review of Financial Studies.
 - Bailey, Borwein, López de Prado e Zhu (2014). *Pseudo-mathematics and financial charlatanism: the effects of backtest overfitting on out-of-sample performance*. Notices of the AMS.
 - [statsmodels: VAR](https://www.statsmodels.org/stable/vector_ar.html) e [coint](https://www.statsmodels.org/stable/generated/statsmodels.tsa.stattools.coint.html)

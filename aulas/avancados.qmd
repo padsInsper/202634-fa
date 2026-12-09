@@ -399,3 +399,5 @@ A **Causalidade de Granger** testa se o passado de $X$ ajuda a prever $Y$: é um
 - Lütkepohl, H. (2005). *New Introduction to Multiple Time Series Analysis*. Springer.
 - Vidyamurthy, G. (2004). *Pairs Trading: Quantitative Methods and Analysis*. Wiley.
 - Gatev, E., Goetzmann, W., & Rouwenhorst, K. (2006). *Pairs Trading: Performance of a Relative-Value Arbitrage Rule*. Review of Financial Studies.
+- Vídeo: Ben Lambert, [Cointegration: an introduction](https://www.youtube.com/watch?v=vvTKjm94Ars).
+- Vídeo: SharpeEdge, [Pairs Trading in Python: Cointegration Tests & Dynamic Hedge Ratio Estimation](https://www.youtube.com/watch?v=_yrv7kb_CRY).

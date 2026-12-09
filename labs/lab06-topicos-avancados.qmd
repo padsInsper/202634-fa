@@ -96,6 +96,8 @@ A melhor introdução curta que conhecemos é a do Ben Lambert, desenhada à mã
 
 Do mesmo autor, para rever os outros passos: [Spurious regression](https://www.youtube.com/watch?v=nt1h8iR0Sac), [Dickey-Fuller test for unit root](https://www.youtube.com/watch?v=2GxWgIumPTA), [Cointegration tests](https://www.youtube.com/watch?v=q5wbOSjbVW4) e [Error correction model, parte 1](https://www.youtube.com/watch?v=wYQ_v_0tk_c).
 
+Para a parte prática em Python (testes de cointegração e hedge ratio que muda no tempo), veja [Pairs Trading in Python: Cointegration Tests & Dynamic Hedge Ratio Estimation](https://www.youtube.com/watch?v=_yrv7kb_CRY), do canal SharpeEdge.
+
 ## 1. Laboratório de pares
 
 Escolha dois ativos, uma janela de **formação** (onde estimamos θ e testamos cointegração) e as regras de negociação. A estratégia roda **depois** da formação, sem reestimar nada: é o teste fora da amostra.
