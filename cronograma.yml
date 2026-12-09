@@ -354,15 +354,21 @@
 
 - data: "2026-12-09"
   inicio: "19:00"
-  fim: "22:30"
+  fim: "21:00"
   tipo: lab
   rotulo: "Lab 6"
   titulo: "Tópicos especiais"
   modalidade: Remota
   parte: 2
   quem: "Julio"
-  descricao: "Lab com material extra, depois das apresentações. Tópicos especiais em séries temporais e finanças."
+  descricao: "Lab com material extra, depois das apresentações: regressão espúria, VAR (causalidade de Granger e resposta ao impulso com IPCA, Selic e dólar), cointegração e pair trading com ações da B3, e overfitting de backtest. Exercício em grupo: caça aos pares."
   materiais:
-    - texto: "Tópicos Avançados"
+    - texto: "Página interativa do Lab 6"
+      href: labs/lab06-topicos-avancados.qmd
+    - texto: "Notebook: pares e VAR com dados reais"
+      href: complementar/lab06-pares-var.ipynb
+    - texto: "Tópicos Avançados (teoria)"
       href: aulas/avancados.qmd
-  slides: []
+  slides:
+    - texto: "Slides do Lab 6"
+      href: slides/lab06/lab06-topicos-avancados.html

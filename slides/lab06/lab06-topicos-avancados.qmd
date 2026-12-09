@@ -1,0 +1,791 @@
+---
+title: "Tópicos avançados"
+subtitle: "Lab 6 · Financial Analytics · PADS Insper"
+author: "Julio Trecenti"
+date: "2026-12-09"
+date-format: "DD/MM/YYYY"
+lang: pt-BR
+format:
+  revealjs:
+    theme: tema-insper.scss
+    css: recursos/fontes.css
+    include-in-header:
+      - text: |
+          <script src="recursos/tema.js"></script>
+    include-after-body:
+      - text: |
+          <link rel="stylesheet" href="recursos/lab06.css">
+          <script src="recursos/js/gsap.min.js"></script>
+          <script src="recursos/dados_lab06.js"></script>
+          <script src="recursos/lab06_interativo.js"></script>
+    embed-resources: true
+    slide-number: c/t
+    show-slide-number: all
+    history: false
+    hash-type: number
+    progress: true
+    center: false
+    width: 1280
+    height: 760
+    margin: 0.06
+    min-scale: 0.2
+    max-scale: 1.6
+    transition: none
+    background-transition: none
+    highlight-style: github
+    code-line-numbers: false
+    code-copy: false
+    auto-stretch: false
+    menu: false
+    pdf-separate-fragments: false
+
+# Slides do Lab 6 (tópicos avançados), no mesmo esquema do Lab 2: tema Insper,
+# revealjs e GSAP. Cada slide animado tem fragmentos vazios `.passo`, e a função
+# do slide em recursos/lab06_interativo.js redesenha o estado com k passos
+# visíveis. Nas caixas `.legendas`, aparece o filho de índice k.
+#
+# Todos os números reais (VAR, pares, varredura, médias móveis) vêm de
+# recursos/dados_lab06.js, gerado por complementar/lab06/gerar_dados.py, e entram
+# no texto pelos spans com data-dado.
+---
+
+## Objetivos e roteiro
+
+::: {.colunas}
+::: {}
+::: {.caixa .ideia}
+[Objetivos de aprendizagem]{.rotulo}
+
+Ao final, você deve ser capaz de:
+
+- reconhecer uma **regressão espúria** entre séries que andam juntas;
+- ler um **VAR**: causalidade de Granger e resposta ao impulso;
+- testar **cointegração** e montar as regras de um **pair trading**;
+- desconfiar de um **backtest** bonito demais.
+:::
+:::
+::: {}
+::: {.caixa}
+[Roteiro]{.rotulo}
+
+1. **Séries que andam juntas**
+2. **Modelos VAR**
+3. **Cointegração e pair trading**
+4. **Machine learning em finanças**
+5. **Exercício**: caça aos pares, com dados da B3
+:::
+
+::: {.caixa .exercicio}
+[Quizzes rápidos]{.rotulo}
+
+Digite a resposta no chat, mas **só aperte Enter quando o cronômetro zerar**.
+:::
+:::
+:::
+
+## Séries que andam juntas {.secao}
+
+::: {.miudo}
+Duas séries com tendência quase sempre parecem relacionadas. Quase sempre é por acaso.
+:::
+
+## Regressão espúria
+
+::: {.colunas}
+::: {style="flex:1.75"}
+::: {#g-espuria}
+:::
+:::
+::: {}
+<div class="botoes botoes-modo"><button id="esp-novo">sortear outro par</button></div>
+
+::: {.legendas .leg-alta}
+::: {}
+Duas **caminhadas aleatórias independentes**, simuladas: cada passo de X e de Y é
+um sorteio que não tem nada a ver com o outro.
+:::
+::: {}
+Mesmo assim, a regressão de Y em X costuma dar **R² alto** e um **t enorme**.
+Sorteie outros pares e veja.
+:::
+::: {}
+O **resíduo** não volta para zero: ele também vagueia. É o sinal clássico de que a
+relação é espúria (Granger e Newbold, 1974).
+:::
+::: {}
+Em 500 pares independentes, **<span id="esp-pct"></span>%** dão |t| > 1,96. Com
+preços, o que fazer antes de rodar uma regressão entre duas séries?
+:::
+:::
+
+::: {.miudo-caixa .miudo}
+[]{#esp-par}
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Quiz 1: PETR4 e PETR3
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {.caixa .exercicio}
+[Pergunta 1]{.rotulo}
+
+Desde 2019, a correlação entre os preços de **PETR4** e **PETR3** (mesma empresa,
+ações preferenciais e ordinárias) é <span data-dado="petr.corr_nivel" data-casas="3"></span>.
+O teste de cointegração de Engle-Granger, a 5%, diz que elas são cointegradas?
+
+::: {.alternativas}
+- **A** sim, com correlação desse tamanho é certo
+- **B** não
+:::
+:::
+
+::: {.caixa .ideia .fragment}
+[Resposta: B]{.rotulo}
+
+Valor-p = <span data-dado="petr.p_coint" data-casas="2"></span>. A **razão** entre os
+preços muda com o tempo (dividendos, prêmio de controle) e não volta a um nível fixo.
+
+::: {#g-petr}
+:::
+:::
+:::
+::: {}
+::: {.cronometro data-segundos="30" data-formato="só a letra"}
+:::
+:::
+:::
+
+## Modelos VAR {.secao}
+
+::: {.miudo}
+Várias séries que se influenciam: cada uma explicada pelo passado de todas.
+:::
+
+## Dados: IPCA, Selic e dólar
+
+::: {.colunas}
+::: {style="flex:1.75"}
+::: {#g-macro}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+Séries **mensais** do Banco Central (SGS), de <span data-dado="var.inicio"></span>
+a <span data-dado="var.fim"></span>: IPCA do mês, variação da Selic e variação do dólar.
+:::
+::: {}
+**IPCA** (série 433): inflação do mês, em %. Lenta, com sazonalidade.
+:::
+::: {}
+**Selic** (série 4189): usamos a **variação** no mês, porque o nível tem tendência.
+:::
+::: {}
+**Dólar** (série 3698, média do mês): variação em %. No maior choque da amostra, o que
+acontece com o IPCA nos meses seguintes?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Estrutura do VAR
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-vardiag}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+Cada variável de hoje é uma regressão. O AIC escolheu
+**<span data-dado="var.ordem" data-casas="0"></span> defasagens**.
+:::
+::: {}
+Primeiro, o **próprio passado**: inflação tem inércia.
+:::
+::: {}
+Depois, o **passado das outras**: o dólar de meses atrás pode ajudar a prever o IPCA
+de hoje. São muitos coeficientes, por isso o VAR pede séries longas.
+:::
+::: {}
+O que acontece **no mesmo mês** fica nos erros correlacionados. Para separar, a
+decomposição de Cholesky impõe uma **ordem**: da mais lenta (IPCA) para a mais rápida
+(dólar). Trocar a ordem muda a resposta ao impulso?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Causalidade de Granger
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-granger}
+:::
+
+<table class="tabela-p" id="granger-sens"></table>
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+X **Granger-causa** Y se o passado de X melhora a previsão de Y além do passado do
+próprio Y. Teste F: o VAR com e sem as defasagens de X.
+:::
+::: {}
+**Dólar → IPCA**: o passado do dólar ajuda a prever a inflação (repasse cambial).
+:::
+::: {}
+**IPCA → dólar**: o passado da inflação não ajuda a prever o câmbio.
+:::
+::: {}
+O resultado depende da amostra: começando em outros anos, o valor-p passa de 0,05.
+E Granger mede **precedência preditiva**, não causa. O que poderia mover o dólar e,
+meses depois, os preços?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Resposta ao impulso
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-irf}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+A pergunta: se o dólar sobe **um desvio padrão acima do esperado** num mês, o que
+acontece com o IPCA nos 12 meses seguintes?
+:::
+::: {}
+O efeito começa **pequeno** e chega ao **pico no 4º mês**: produtos importados e
+insumos demoram a chegar à prateleira.
+:::
+::: {}
+A faixa é o **intervalo de 90%**. Ela só se afasta do zero entre o 4º e o 6º mês.
+:::
+::: {}
+Somando os 12 meses, o choque vira inflação a mais. A resposta é linear: um choque
+de 10% no dólar daria quanto de IPCA acumulado?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Simulador de VAR(1)
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-simvar}
+:::
+:::
+::: {}
+::: {data-sobrepor="formula"}
+$$\begin{pmatrix} y_{1,t} \\ y_{2,t} \end{pmatrix} = \begin{pmatrix} \phi_{11} & \phi_{12} \\ \phi_{21} & \phi_{22} \end{pmatrix} \begin{pmatrix} y_{1,t-1} \\ y_{2,t-1} \end{pmatrix} + \varepsilon_t$$
+:::
+
+::: {.controles-var}
+<div class="ctrl"><span class="ctrl-rotulo">φ₁₁ = <b id="sv11-v"></b></span><input type="range" id="sv11" min="-1.1" max="1.1" step="0.01" value="0.5"></div>
+<div class="ctrl"><span class="ctrl-rotulo">φ₁₂ = <b id="sv12-v"></b></span><input type="range" id="sv12" min="-1" max="1" step="0.01" value="0"></div>
+<div class="ctrl"><span class="ctrl-rotulo">φ₂₁ = <b id="sv21-v"></b></span><input type="range" id="sv21" min="-1" max="1" step="0.01" value="0"></div>
+<div class="ctrl"><span class="ctrl-rotulo">φ₂₂ = <b id="sv22-v"></b></span><input type="range" id="sv22" min="-1.1" max="1.1" step="0.01" value="0.5"></div>
+:::
+
+::: {#sv-regra .regra-viva}
+:::
+
+::: {.legendas .leg-media}
+::: {}
+Sem efeito cruzado (φ₂₁ = 0): um choque em y₁ **não chega** a y₂.
+:::
+::: {}
+Com φ₂₁ = 0,4, o choque em y₁ **passa** para y₂ e depois se dissipa.
+:::
+::: {}
+Com φ₁₁ acima de 1, o sistema **explode**. Mexa nos controles: que combinação deixa
+a resposta mais longa sem explodir?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Quiz 2: Granger e causa
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {.caixa .exercicio}
+[Pergunta 2]{.rotulo}
+
+Num VAR mensal, as **buscas no Google por "dólar"** Granger-causam o IPCA, com
+valor-p de 0,01. Qual a leitura correta?
+
+::: {.alternativas}
+- **A** pesquisar sobre o dólar faz a inflação subir
+- **B** as buscas antecipam algo que também mexe com os preços, e ajudam a prever o IPCA
+- **C** o resultado está errado, porque buscas não podem prever inflação
+:::
+:::
+
+::: {.caixa .ideia .fragment}
+[Resposta: B]{.rotulo}
+
+As buscas sobem quando o dólar dispara, e o dólar se repassa aos preços meses depois.
+Granger é **precedência preditiva**: útil para prever, mas não diz quem causa quem. O
+exemplo é hipotético.
+:::
+:::
+::: {}
+::: {.cronometro data-segundos="40" data-formato="só a letra"}
+:::
+:::
+:::
+
+## Cointegração e pair trading {.secao}
+
+::: {.miudo}
+Quando duas séries andam soltas, mas presas uma à outra por uma relação de longo prazo.
+:::
+
+## Correlação e cointegração
+
+::: {.colunas}
+::: {style="flex:1.6"}
+<div class="botoes botoes-modo" id="co-modos"><button data-modo="coint" class="ativo">cointegradas</button><button data-modo="corr">só correlacionadas</button></div>
+
+::: {#g-coint}
+:::
+:::
+::: {}
+::: {.ctrl-linha}
+<div class="ctrl"><span class="ctrl-rotulo">velocidade de correção α = <b id="co-alfa-v"></b></span><input type="range" id="co-alfa" min="0.01" max="0.5" step="0.01" value="0.1"></div>
+:::
+
+::: {#co-regra .regra-viva}
+:::
+
+::: {.legendas .leg-media}
+::: {}
+Cointegradas (simuladas): cada série vagueia, mas o **spread volta para a média**.
+A cada período, Y corrige uma fração α do desvio: é o termo de **correção de erros**
+do VECM.
+:::
+::: {}
+Só correlacionadas: os retornos andam juntos, mas nada puxa o spread de volta. Ele
+**vagueia** como os preços.
+:::
+::: {}
+Com α pequeno, a volta existe mas **demora**. Para quem opera o spread, o que é pior:
+α pequeno ou spread que não volta?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Teste de Engle-Granger
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-eg}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+**VALE3** e **BRAP4**: a Bradespar é, basicamente, uma participação na Vale. Janela
+de formação: <span data-dado="janelas.formacao.0"></span> a
+<span data-dado="janelas.formacao.1"></span>.
+:::
+::: {}
+**Passo 1**: regressão do log de VALE3 no log de BRAP4. O coeficiente θ =
+<span data-dado="pares.VALE3_BRAP4.theta"></span> define o spread.
+:::
+::: {}
+**Passo 2**: o spread é estacionário? Ele cruza a média várias vezes e fica, quase
+sempre, entre ±2 desvios padrão.
+:::
+::: {}
+Teste ADF no spread: <span data-dado="pares.VALE3_BRAP4.adf"></span>, contra o valor
+crítico de Engle-Granger de −3,34 a 5% (não o do ADF comum). Valor-p =
+<span data-dado="pares.VALE3_BRAP4.p" data-casas="3"></span>. Mas, regredindo BRAP4 em
+VALE3, o valor-p vira <span data-dado="pares.VALE3_BRAP4.p_inv" data-casas="3"></span>: o
+teste não é simétrico. Isso garante o futuro?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Regras de negociação
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-regras}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+Padronizamos o spread: **z = (spread − média) / desvio padrão**, com média e desvio
+da **formação**.
+:::
+::: {}
+**Entrada** em |z| > <span data-dado="janelas.entrada" data-casas="1"></span>: spread
+caro, vende o spread (vende VALE3, compra θ de BRAP4); spread barato, o contrário.
+:::
+::: {}
+**Saída** em |z| < <span data-dado="janelas.saida" data-casas="1"></span>: o spread
+voltou, embolsa a diferença.
+:::
+::: {}
+**Stop** em |z| > <span data-dado="janelas.stop" data-casas="1"></span>: talvez a
+relação tenha quebrado. Fecha e só volta quando o z retornar para dentro das bandas.
+:::
+::: {}
+Faixas coloridas: o tempo com posição aberta. Por que não esperar o spread voltar,
+em vez de usar stop?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Fora da amostra: VALE3 e BRAP4
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-oos}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+Agora a parte que vale: as regras aplicadas **depois** da formação, sem reestimar nada.
+:::
+::: {}
+As primeiras operações funcionam como o esperado.
+:::
+::: {}
+Até <span data-dado="pares.VALE3_BRAP4.data_zmax"></span>, VALE3 subiu
+<span data-dado="pares.VALE3_BRAP4.alta_a" data-casas="0"></span>% e BRAP4,
+<span data-dado="pares.VALE3_BRAP4.alta_b" data-casas="0"></span>%. Com θ =
+<span data-dado="pares.VALE3_BRAP4.theta"></span>, e não 1, uma alta conjunta desse
+tamanho já empurra o spread para longe: **z = <span data-dado="pares.VALE3_BRAP4.z_max" data-casas="1"></span>**.
+:::
+::: {}
+Resultado no período: <span data-dado="pares.VALE3_BRAP4.ret_total" data-casas="1"></span>%,
+antes de custos de corretagem e de aluguel de ações. O stop limitou o estrago. Quantas
+vezes você testaria pares antes de achar um que "funciona"?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Quiz 3: muitos testes
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {.caixa .exercicio}
+[Pergunta 3]{.rotulo}
+
+Pegamos <span data-dado="varredura.n_ativos" data-casas="0"></span> ações da B3 e
+testamos cointegração em **todos os <span data-dado="varredura.n" data-casas="0"></span> pares**,
+a 5%. Se **nenhum** par fosse cointegrado de verdade, quantos o teste apontaria como
+cointegrados, só por acaso?
+
+::: {.alternativas}
+- **A** nenhum
+- **B** uns 5
+- **C** uns 23
+- **D** uns 100
+:::
+:::
+
+::: {.caixa .ideia .fragment}
+[Resposta: C]{.rotulo}
+
+5% de <span data-dado="varredura.n" data-casas="0"></span> =
+<span data-dado="varredura.n_esperado" data-casas="0"></span>. Cada teste tem 5% de
+chance de um falso positivo, e eles se acumulam.
+:::
+:::
+::: {}
+::: {.cronometro data-segundos="40" data-formato="só a letra"}
+:::
+:::
+:::
+
+## Varredura de todos os pares
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-varredura}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+Cada quadrado é um par. Formação de <span data-dado="janelas.formacao.0"></span> a
+<span data-dado="janelas.formacao.1"></span>; teste depois de
+<span data-dado="janelas.negociacao.0"></span>.
+:::
+::: {}
+**<span data-dado="varredura.n_sig" data-casas="0"></span> pares** passam no teste
+na formação.
+:::
+::: {}
+Só por acaso, esperaríamos uns **<span data-dado="varredura.n_esperado" data-casas="0"></span>**.
+Os campeões:
+
+<ul id="varredura-top" class="miudo"></ul>
+:::
+::: {}
+Fora da amostra, pares que continuam cointegrados:
+**<span data-dado="varredura.n_sobrevive" data-casas="0"></span>**. Que critério, antes do
+teste, teria evitado os campeões sem sentido?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Machine learning em finanças {.secao}
+
+::: {.miudo}
+O mesmo problema da varredura, em escala industrial: testar muitas ideias e guardar a melhor.
+:::
+
+## Overfitting de backtest
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {#g-overfit}
+:::
+:::
+::: {}
+::: {.legendas .leg-alta}
+::: {}
+<span data-dado="overfit.n" data-casas="0"></span> estratégias de **cruzamento de médias
+móveis** no Ibovespa: comprado quando a média curta está acima da longa, fora quando
+não está.
+:::
+::: {}
+A **campeã** dentro da amostra: médias de <span data-dado="overfit.melhor.curta" data-casas="0"></span>
+e <span data-dado="overfit.melhor.longa" data-casas="0"></span> dias, com Sharpe de
+<span data-dado="overfit.melhor.sis"></span>.
+:::
+::: {}
+Fora da amostra, Sharpe de <span data-dado="overfit.melhor.soos"></span>: a
+<span data-dado="overfit.rank_oos" data-casas="0"></span>ª de
+<span data-dado="overfit.n" data-casas="0"></span>, abaixo de só comprar o índice
+(<span data-dado="overfit.ibov_oos"></span>).
+:::
+::: {}
+Se o desempenho se repetisse, os pontos estariam na diagonal. A correlação entre
+dentro e fora é <span data-dado="overfit.corr"></span>. Com milhares de features e
+hiperparâmetros, o que acontece com esse problema?
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
+## Quiz 4: o LSTM de 90%
+
+::: {.colunas}
+::: {style="flex:1.6"}
+::: {.caixa .exercicio}
+[Pergunta 4]{.rotulo}
+
+Um colega treinou um LSTM que acerta a **direção do retorno diário** do Ibovespa em
+**90%** dos dias do backtest. O que é mais provável?
+
+::: {.alternativas}
+- **A** ele achou uma ineficiência e vai ficar rico
+- **B** há vazamento de dados ou overfitting
+- **C** LSTMs funcionam bem com séries financeiras
+:::
+:::
+
+::: {.caixa .ideia .fragment}
+[Resposta: B]{.rotulo}
+
+Modelos bons em direção diária mal passam de 55%. Perguntas para o colega: a
+normalização usou o período todo? Quantas configurações foram testadas? O teste é um
+período **inteiro** posterior ao treino?
+:::
+:::
+::: {}
+::: {.cronometro data-segundos="30" data-formato="só a letra"}
+:::
+:::
+:::
+
+## Usos de machine learning em finanças
+
+::: {.colunas}
+::: {}
+::: {.caixa .ideia}
+[Onde costuma ajudar]{.rotulo}
+
+- **Texto**: notícias, fatos relevantes, *earnings calls* (LLMs para sentimento e
+  extração de eventos, como os *Key Developments* do Capital IQ).
+- **Volatilidade e risco**: o sinal é forte (clusters), e features como volume e
+  volatilidade implícita ajudam o GARCH.
+- **Crédito e fraude**: muitos dados rotulados, sinal estável.
+- **Execução**: dividir ordens grandes para reduzir impacto.
+:::
+:::
+::: {}
+::: {.caixa .atencao}
+[Onde costuma falhar]{.rotulo}
+
+- **Prever retorno**: pouco sinal e muito ruído.
+- **Padrões que mudam**: o que valia em 2020 pode não valer em 2026.
+- **Concorrência**: quando um padrão é descoberto, ele é arbitrado.
+- **Muitos testes**: como na varredura e nas médias móveis.
+:::
+
+::: {.caixa}
+[Defesas]{.rotulo}
+
+Validação **no tempo**, um período de teste intocado, contar quantos testes foram
+feitos, e comparar com o modelo simples.
+:::
+:::
+:::
+
+## Exercício: caça aos pares {.secao}
+
+::: {.miudo}
+Na página interativa ou no notebook, com dados da B3.
+:::
+
+## Roteiro do exercício
+
+::: {.chamada-nb}
+::: {.etapa}
+[1]{.n}
+**Escolha um par com motivo econômico** antes de olhar os dados: holding e
+controlada, duas classes da mesma ação, concorrentes do mesmo setor.
+:::
+::: {.etapa}
+[2]{.n}
+**Teste na formação**: correlação, θ, ADF do spread e valor-p de Engle-Granger.
+:::
+::: {.etapa}
+[3]{.n}
+**Opere fora da amostra** com as regras de z-score. Mude entrada, saída e stop
+**uma vez só**, e justifique.
+:::
+::: {.etapa}
+[4]{.n}
+**Poste no chat**: o par, o motivo, o valor-p e o resultado fora da amostra. No
+final, comparamos os pares da turma.
+:::
+:::
+
+::: {.colunas}
+::: {}
+::: {.caixa .exercicio}
+[Página interativa]{.rotulo}
+
+[Laboratório de tópicos avançados](../../labs/lab06-topicos-avancados.html): pares,
+VAR, regressão espúria e overfitting, no navegador.
+:::
+:::
+::: {}
+::: {.caixa .exercicio}
+[Notebook]{.rotulo}
+
+[Pares e VAR com dados reais](../../complementar/lab06-pares-var.ipynb): o mesmo
+roteiro em Python, com `statsmodels`.
+:::
+:::
+:::
+
+## Resumo
+
+::: {.colunas}
+::: {}
+::: {.caixa .ideia}
+[Séries e VAR]{.rotulo}
+
+- Regressão entre **níveis** de séries com tendência engana: teste raiz unitária
+  antes, ou use retornos.
+- O **VAR** explica cada série pelo passado de todas. A ordem de Cholesky é uma
+  hipótese, não um detalhe.
+- **Granger** é precedência preditiva, e depende da amostra.
+- A **resposta ao impulso** mostra o tamanho e o tempo do efeito.
+:::
+:::
+::: {}
+::: {.caixa .ideia}
+[Pares e backtests]{.rotulo}
+
+- **Cointegração** não é correlação: é um spread que volta para a média.
+- Pair trading precisa de **motivo econômico**, janela de formação e teste fora da
+  amostra.
+- Testar muitos pares ou muitas estratégias **fabrica** campeões.
+- Fora da amostra, compare sempre com a estratégia mais simples.
+:::
+:::
+:::
+
+## Links para consulta
+
+::: {.links-lab}
+- [Página interativa do Lab 6](../../labs/lab06-topicos-avancados.html) e [notebook com dados reais](../../complementar/lab06-pares-var.ipynb)
+- [Tópicos avançados (aula)](../../aulas/avancados.html): VAR, VECM e pair trading, com as fórmulas
+- [Notebook da Paloma: VAR, cointegração e pair trading](../../complementar/var-cointegracao-pairtrading.ipynb)
+- Gatev, Goetzmann e Rouwenhorst (2006). *Pairs trading: performance of a relative-value arbitrage rule*. Review of Financial Studies.
+- Bailey, Borwein, López de Prado e Zhu (2014). *Pseudo-mathematics and financial charlatanism: the effects of backtest overfitting on out-of-sample performance*. Notices of the AMS.
+- [statsmodels: VAR](https://www.statsmodels.org/stable/vector_ar.html) e [coint](https://www.statsmodels.org/stable/generated/statsmodels.tsa.stattools.coint.html)
+:::

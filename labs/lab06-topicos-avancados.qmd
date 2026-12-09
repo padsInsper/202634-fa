@@ -1,0 +1,402 @@
+---
+title: "Lab 6: Tópicos Avançados"
+subtitle: "Pares, VAR, regressão espúria e overfitting, com dados da B3 e do Banco Central"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.objetivos}
+#### Objetivos do Lab
+
+- [Analisar]{.bloom-badge .bloom-analisar} se duas séries que andam juntas têm uma relação de verdade ou só tendência
+- [Aplicar]{.bloom-badge .bloom-aplicar} o teste de Engle-Granger e as regras de z-score a um par de ações da B3
+- [Avaliar]{.bloom-badge .bloom-avaliar} um backtest fora da amostra, contando quantos testes foram feitos até chegar nele
+:::
+
+Este é o material do último lab. Os [slides](../slides/lab06/lab06-topicos-avancados.html) apresentam os conceitos; aqui você mexe em tudo, no navegador, sem instalar nada. Para fazer o mesmo em Python, use o [notebook do Lab 6](../complementar/lab06-pares-var.ipynb). A teoria completa está em [Tópicos Avançados](../aulas/avancados.qmd).
+
+::: {.callout-note appearance="minimal"}
+Dados: preços ajustados de 31 ações da B3 e do Ibovespa (Yahoo Finance, jan/2018 a dez/2026) e séries mensais do Banco Central (IPCA, Selic e dólar). Tudo é gerado por `complementar/lab06/gerar_dados.py`. Finalidade didática, não é recomendação de investimento.
+:::
+
+```{ojs}
+//| echo: false
+//| output: false
+precos = FileAttachment("../complementar/lab06/precos_b3.csv").csv({ typed: true })
+D = FileAttachment("../complementar/lab06/dados_lab06.json").json()
+grade = FileAttachment("../complementar/lab06/grade_medias_moveis.csv").csv({ typed: true })
+ATIVOS = Object.keys(precos[0]).filter((c) => c !== "Date" && c !== "IBOV")
+fmt = (v, c = 2) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c })
+VERMELHO = "#E50505"
+AZUL = "#1F6FD0"
+LARANJA = "#E07B00"
+ROXO = "#730D9F"
+TURQUESA = "#3ACC9F"
+CINZA = "#5B5B5B"
+
+// mínimos quadrados com várias colunas: devolve coeficientes e erros padrão
+function mqo(y, X) {
+  const n = y.length, k = X[0].length;
+  const XtX = Array.from({ length: k }, () => new Array(k).fill(0)), Xty = new Array(k).fill(0);
+  for (let i = 0; i < n; i++) for (let a = 0; a < k; a++) {
+    Xty[a] += X[i][a] * y[i];
+    for (let b = 0; b < k; b++) XtX[a][b] += X[i][a] * X[i][b];
+  }
+  // inversa por Gauss-Jordan
+  const M = XtX.map((r, i) => r.concat(Array.from({ length: k }, (_, j) => (i === j ? 1 : 0))));
+  for (let c = 0; c < k; c++) {
+    let p = c;
+    for (let r = c + 1; r < k; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c];
+    for (let j = 0; j < 2 * k; j++) M[c][j] /= d;
+    for (let r = 0; r < k; r++) if (r !== c) {
+      const f = M[r][c];
+      for (let j = 0; j < 2 * k; j++) M[r][j] -= f * M[c][j];
+    }
+  }
+  const inv = M.map((r) => r.slice(k));
+  const beta = inv.map((r) => r.reduce((s, v, j) => s + v * Xty[j], 0));
+  const res = y.map((v, i) => v - X[i].reduce((s, x, j) => s + x * beta[j], 0));
+  const s2 = res.reduce((s, r) => s + r * r, 0) / (n - k);
+  return { beta, ep: inv.map((r, i) => Math.sqrt(s2 * r[i])), res };
+}
+
+// estatística ADF (com constante e 1 defasagem da diferença) de uma série
+function adf(s) {
+  const y = [], X = [];
+  for (let t = 2; t < s.length; t++) {
+    y.push(s[t] - s[t - 1]);
+    X.push([1, s[t - 1], s[t - 1] - s[t - 2]]);
+  }
+  const r = mqo(y, X);
+  return r.beta[1] / r.ep[1];
+}
+
+function gerador(semente) {
+  let a = semente >>> 0;
+  const u = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return { u, normal: () => Math.sqrt(-2 * Math.log(u() || 1e-12)) * Math.cos(2 * Math.PI * u()) };
+}
+```
+
+## 1. Laboratório de pares
+
+Escolha dois ativos, uma janela de **formação** (onde estimamos θ e testamos cointegração) e as regras de negociação. A estratégia roda **depois** da formação, sem reestimar nada: é o teste fora da amostra.
+
+::: {.callout-tip}
+## Antes de olhar os gráficos
+Escreva o **motivo econômico** do par: holding e controlada (VALE3 e BRAP4, ITUB4 e ITSA4, GGBR4 e GOAU4), duas classes da mesma ação (PETR4 e PETR3, BBDC4 e BBDC3), concorrentes do mesmo setor. Depois de ver o resultado, qualquer história parece convincente.
+:::
+
+```{ojs}
+//| echo: false
+viewof parA = Inputs.select(ATIVOS, { label: "Ativo A (comprado quando o spread está barato)", value: "VALE3" })
+viewof parB = Inputs.select(ATIVOS, { label: "Ativo B (vendido θ vezes)", value: "BRAP4" })
+viewof iniF = Inputs.date({ label: "Formação: início", value: "2023-07-01", min: "2018-06-01", max: "2026-06-01" })
+viewof fimF = Inputs.date({ label: "Formação: fim", value: "2025-06-30", min: "2018-12-01", max: "2026-09-01" })
+viewof regras = Inputs.form({
+  entrada: Inputs.range([1, 3.5], { value: 2, step: 0.1, label: "Entrada: |z| acima de" }),
+  saida: Inputs.range([0, 1.5], { value: 0.5, step: 0.1, label: "Saída: |z| abaixo de" }),
+  stop: Inputs.range([2.5, 10], { value: 3.5, step: 0.5, label: "Stop: |z| acima de" }),
+})
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+mutable testados = new Set()
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+par = {
+  const A = parA, B = parB;
+  if (A === B) return null;
+  const linhas = precos.filter((r) => r[A] > 0 && r[B] > 0);
+  const f = linhas.filter((r) => r.Date >= iniF && r.Date <= fimF);
+  const t = linhas.filter((r) => r.Date > fimF);
+  if (f.length < 120 || t.length < 20) return { erro: "Janela curta demais: use ao menos 6 meses de formação e deixe dados depois dela." };
+  const la = (r) => Math.log(r[A]), lb = (r) => Math.log(r[B]);
+  const reg = mqo(f.map(la), f.map((r) => [1, lb(r)]));
+  const [c, th] = reg.beta;
+  const sf = f.map((r) => la(r) - th * lb(r) - c);
+  const m = d3.mean(sf), dp = d3.deviation(sf);
+  const est = adf(sf);
+  const corr = (x, y) => {
+    const mx = d3.mean(x), my = d3.mean(y);
+    let sxy = 0, sxx = 0, syy = 0;
+    x.forEach((v, i) => { sxy += (v - mx) * (y[i] - my); sxx += (v - mx) ** 2; syy += (y[i] - my) ** 2; });
+    return sxy / Math.sqrt(sxx * syy);
+  };
+  const rA = f.slice(1).map((r, i) => la(r) - la(f[i])), rB = f.slice(1).map((r, i) => lb(r) - lb(f[i]));
+  const zF = f.map((r, i) => ({ data: r.Date, z: (sf[i] - m) / dp, fase: "formação" }));
+  const zT = t.map((r) => ({ data: r.Date, z: (la(r) - th * lb(r) - c - m) / dp, fase: "fora da amostra" }));
+  // regras com bloqueio depois do stop
+  let pos = 0, bloq = false, acum = 0, ops = 0;
+  const serie = [];
+  zT.forEach((p, i) => {
+    if (i > 0) acum += pos * ((la(t[i]) - la(t[i - 1])) - th * (lb(t[i]) - lb(t[i - 1])));
+    const antes = pos;
+    if (bloq && Math.abs(p.z) < regras.entrada) bloq = false;
+    if (pos === 0 && !bloq) { if (p.z > regras.entrada) pos = -1; else if (p.z < -regras.entrada) pos = 1; }
+    else if (pos !== 0) { if (Math.abs(p.z) < regras.saida) pos = 0; else if (Math.abs(p.z) > regras.stop) { pos = 0; bloq = true; } }
+    if (pos !== antes) ops++;
+    serie.push({ data: p.data, z: p.z, pos, pnl: 100 * acum });
+  });
+  return { A, B, th, est, corrN: corr(f.map(la), f.map(lb)), corrR: corr(rA, rB), zF, zT, serie, ops,
+           pnl: 100 * acum, nF: f.length, nT: t.length };
+}
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+{
+  // `mutable testados` lê sem criar dependência, então não entra em laço
+  if (par && !par.erro) {
+    const s = new Set(mutable testados);
+    s.add([par.A, par.B].sort().join(" × "));
+    if (s.size !== mutable testados.size) mutable testados = s;
+  }
+}
+```
+
+```{ojs}
+//| echo: false
+resumoPar = {
+  if (!par) return html`<p><b>Escolha dois ativos diferentes.</b></p>`;
+  if (par.erro) return html`<p><b>${par.erro}</b></p>`;
+  const coint = par.est < -3.34;
+  const n = testados.size;
+  return html`<div class="grid-resumo">
+    <div><span>correlação dos preços (log)</span><b>${fmt(par.corrN, 2)}</b></div>
+    <div><span>correlação dos retornos</span><b>${fmt(par.corrR, 2)}</b></div>
+    <div><span>θ (hedge)</span><b>${fmt(par.th, 2)}</b></div>
+    <div><span>ADF do spread</span><b style="color:${coint ? TURQUESA : VERMELHO}">${fmt(par.est, 2)}</b></div>
+    <div><span>fora da amostra</span><b style="color:${par.pnl >= 0 ? TURQUESA : VERMELHO}">${fmt(par.pnl, 1)}%</b></div>
+    <div><span>operações</span><b>${par.ops}</b></div>
+  </div>
+  <p>${coint
+    ? html`<b style="color:${TURQUESA}">Cointegrados na formação</b> a 5% (ADF abaixo de −3,34, o valor crítico de Engle-Granger).`
+    : html`<b style="color:${VERMELHO}">Não cointegrados na formação</b> a 5% (ADF acima de −3,34). A estratégia roda assim mesmo, para você ver o que acontece.`}
+  Resultado em % do capital em cada perna, sem custos de corretagem e de aluguel.</p>
+  <p class="contador">Pares diferentes testados nesta sessão: <b>${n}</b>. Mesmo sem nenhuma relação real, esperaríamos uns
+  <b>${fmt(0.05 * n, 1)}</b> "cointegrados" por acaso.</p>`;
+}
+```
+
+```{ojs}
+//| echo: false
+graficoPar = {
+  if (!par || par.erro) return html``;
+  const z = par.zF.concat(par.serie.map((p) => ({ ...p, fase: "fora da amostra" })));
+  const faixas = [];
+  let ini = null;
+  par.serie.concat([{ pos: 0, data: par.serie.at(-1).data }]).forEach((p, i, arr) => {
+    if (p.pos !== 0 && ini === null) ini = i;
+    if (ini !== null && (p.pos === 0 || p.pos !== arr[ini].pos)) {
+      faixas.push({ x1: arr[ini].data, x2: p.data, tipo: arr[ini].pos > 0 ? "comprado no spread" : "vendido no spread" });
+      ini = p.pos !== 0 ? i : null;
+    }
+  });
+  const zplot = Plot.plot({
+    width, height: 300, marginLeft: 50,
+    y: { label: "z-score do spread", grid: true },
+    x: { label: null },
+    color: { domain: ["comprado no spread", "vendido no spread"], range: [TURQUESA, VERMELHO], legend: true },
+    marks: [
+      Plot.rectX(faixas, { x1: "x1", x2: "x2", fill: "tipo", fillOpacity: 0.18 }),
+      Plot.ruleX([fimF], { stroke: CINZA, strokeDasharray: "4,4" }),
+      Plot.text([fimF], { x: (d) => d, text: () => "fim da formação", dx: -6, textAnchor: "end", fill: CINZA, frameAnchor: "top", dy: 10 }),
+      Plot.ruleY([regras.entrada, -regras.entrada], { stroke: VERMELHO, strokeDasharray: "6,4" }),
+      Plot.ruleY([regras.saida, -regras.saida], { stroke: TURQUESA, strokeDasharray: "6,4" }),
+      Plot.ruleY([regras.stop, -regras.stop], { stroke: CINZA, strokeDasharray: "2,4" }),
+      Plot.ruleY([0]),
+      Plot.lineY(z, { x: "data", y: "z", stroke: ROXO, strokeWidth: 1.3 }),
+    ],
+  });
+  const pplot = Plot.plot({
+    width, height: 170, marginLeft: 50,
+    y: { label: "resultado acumulado (%)", grid: true }, x: { label: null },
+    marks: [Plot.ruleY([0]), Plot.lineY(par.serie, { x: "data", y: "pnl", stroke: par.pnl >= 0 ? TURQUESA : VERMELHO, strokeWidth: 2 })],
+  });
+  return html`${zplot}${pplot}`;
+}
+```
+
+::: {.callout-caution collapse="true"}
+## Para pensar: o que o contador de pares testados tem a ver com o resultado?
+Cada par testado é uma chance de achar um "cointegrado" por acaso. Na varredura dos slides, de ${D.varredura.n} pares, ${D.varredura.n_sig} passaram no teste na formação (esperávamos uns ${fmt(D.varredura.n_esperado, 0)} por acaso) e, fora da amostra, só **${D.varredura.n_sobrevive}** continuou cointegrado. Se você precisou testar dez pares para achar um bom, o valor-p de 5% daquele par não vale mais 5%.
+:::
+
+## 2. Regressão espúria
+
+Duas caminhadas aleatórias **independentes**, simuladas. Mude o tamanho da amostra e sorteie outros pares.
+
+```{ojs}
+//| echo: false
+viewof nEsp = Inputs.range([50, 1000], { value: 250, step: 50, label: "Tamanho da série" })
+viewof sorteio = Inputs.button("Sortear outro par", { value: 1, reduce: (v) => v + 1 })
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+esp = {
+  const caminhada = (g) => { const s = [0]; for (let t = 1; t < nEsp; t++) s.push(s[t - 1] + g.normal()); return s; };
+  const umPar = (seed) => { const g = gerador(seed); return { x: caminhada(g), y: caminhada(g) }; };
+  const tStat = ({ x, y }) => { const r = mqo(y, x.map((v) => [1, v])); return { b: r.beta[1], t: r.beta[1] / r.ep[1], res: r.res }; };
+  const atual = umPar(1000 + sorteio), r = tStat(atual);
+  const sy = d3.variance(atual.y), r2 = 1 - d3.variance(r.res) / sy;
+  const ts = d3.range(300).map((i) => Math.abs(tStat(umPar(5000 + i)).t));
+  return { ...atual, t: r.t, r2, res: r.res, pct: d3.mean(ts, (t) => (t > 1.96 ? 1 : 0)), ts };
+}
+```
+
+```{ojs}
+//| echo: false
+html`<p>Neste par: <b>R² = ${fmt(esp.r2, 2)}</b> e <b>t = ${fmt(esp.t, 1)}</b>. Em 300 pares independentes do mesmo tamanho,
+<b style="color:${VERMELHO}">${fmt(100 * esp.pct, 0)}%</b> dão |t| > 1,96, quando deveriam ser 5%. E quanto maior a série, pior.</p>`
+```
+
+```{ojs}
+//| echo: false
+{
+  const d = esp.x.map((v, i) => ({ t: i, X: v, Y: esp.y[i], res: esp.res[i] }));
+  const a = Plot.plot({ width: width / 2 - 10, height: 260, x: { label: "tempo" }, y: { label: null, grid: true },
+    marks: [Plot.lineY(d, { x: "t", y: "X", stroke: AZUL }), Plot.lineY(d, { x: "t", y: "Y", stroke: LARANJA }),
+            Plot.lineY(d, { x: "t", y: "res", stroke: ROXO, strokeDasharray: "3,2" })] });
+  const b = Plot.plot({ width: width / 2 - 10, height: 260, x: { label: "X" }, y: { label: "Y", grid: true },
+    marks: [Plot.dot(d, { x: "X", y: "Y", r: 2, fill: ROXO, fillOpacity: 0.5 }), Plot.linearRegressionY(d, { x: "X", y: "Y", stroke: VERMELHO, ci: 0 })] });
+  return html`<div style="display:flex;gap:20px;flex-wrap:wrap">${a}${b}</div>
+  <p class="legenda-graf">Azul: X; laranja: Y; roxo tracejado: o resíduo da regressão de Y em X, que também vagueia.</p>`;
+}
+```
+
+## 3. VAR: o dólar e o IPCA
+
+Um VAR mensal com IPCA, variação da Selic e variação do dólar, de ${D.var.inicio} a ${D.var.fim}. O AIC escolheu ${D.var.ordem} defasagens. A ordem de Cholesky vai da variável mais lenta para a mais rápida: IPCA, Selic, dólar.
+
+```{ojs}
+//| echo: false
+{
+  const V = D.var;
+  const irf = V.irf_ipca.map((v, i) => ({ mes: i, v, lo: V.irf_lo[i], hi: V.irf_hi[i] }));
+  const g = Plot.plot({
+    width, height: 300, marginLeft: 55,
+    x: { label: "meses depois do choque no dólar", ticks: 13 }, y: { label: "resposta do IPCA (p.p. no mês)", grid: true },
+    marks: [Plot.areaY(irf, { x: "mes", y1: "lo", y2: "hi", fill: LARANJA, fillOpacity: 0.2 }), Plot.ruleY([0]),
+            Plot.barY(irf, { x: "mes", y: "v", fill: LARANJA, inset: 8 })],
+  });
+  return html`${g}<p>Choque de 1 desvio padrão no dólar (${fmt(V.dp_choque, 1)}% acima do esperado). Faixa: intervalo de 90%.
+  Acumulado em 12 meses: <b>${fmt(V.irf_acum.at(-1), 2)} p.p.</b> de IPCA.</p>
+  <table class="tabela-lab"><thead><tr><th>Teste de Granger (F)</th><th>valor-p</th></tr></thead><tbody>
+  <tr><td>dólar → IPCA</td><td><b>${fmt(V.granger_cambio_ipca.p, 3)}</b></td></tr>
+  <tr><td>IPCA → dólar</td><td>${fmt(V.granger_ipca_cambio.p, 3)}</td></tr></tbody></table>
+  <p>Sensibilidade ao início da amostra (dólar → IPCA): ${V.sensibilidade.map((s) => `${s.inicio}: ${fmt(s.p, 3)}`).join(" · ")}.</p>`;
+}
+```
+
+### Simulador de VAR(1)
+
+$y_t = \Phi\, y_{t-1} + \varepsilon_t$ com duas variáveis. Os choques são sempre os mesmos (semente fixa): só a matriz muda.
+
+```{ojs}
+//| echo: false
+viewof phi = Inputs.form({
+  a11: Inputs.range([-1.1, 1.1], { value: 0.5, step: 0.01, label: "φ₁₁ (y₁ no próprio passado)" }),
+  a12: Inputs.range([-1, 1], { value: 0, step: 0.01, label: "φ₁₂ (y₂ passado em y₁)" }),
+  a21: Inputs.range([-1, 1], { value: 0.4, step: 0.01, label: "φ₂₁ (y₁ passado em y₂)" }),
+  a22: Inputs.range([-1.1, 1.1], { value: 0.5, step: 0.01, label: "φ₂₂ (y₂ no próprio passado)" }),
+})
+```
+
+```{ojs}
+//| echo: false
+{
+  const { a11, a12, a21, a22 } = phi, g = gerador(5), n = 150, y = [[0, 0]];
+  for (let t = 1; t < n; t++) { const [p, q] = y[t - 1]; y.push([a11 * p + a12 * q + g.normal(), a21 * p + a22 * q + g.normal()]); }
+  const r = [[1, 0]];
+  for (let s = 1; s <= 20; s++) { const [p, q] = r[s - 1]; r.push([a11 * p + a12 * q, a21 * p + a22 * q]); }
+  const tr = a11 + a22, det = a11 * a22 - a12 * a21, disc = tr * tr / 4 - det;
+  const mod = disc >= 0 ? Math.max(Math.abs(tr / 2 + Math.sqrt(disc)), Math.abs(tr / 2 - Math.sqrt(disc))) : Math.sqrt(det);
+  const ser = y.flatMap(([a, b], t) => [{ t, v: a, s: "y₁" }, { t, v: b, s: "y₂" }]);
+  const resp = r.flatMap(([a, b], h) => [{ h, v: a, s: "y₁" }, { h, v: b, s: "y₂" }]);
+  const cor = { domain: ["y₁", "y₂"], range: [AZUL, LARANJA], legend: true };
+  return html`<p style="color:${mod < 1 ? TURQUESA : VERMELHO}"><b>${mod < 1 ? "Estável" : "Explosivo"}</b>: maior autovalor de Φ em módulo = ${fmt(mod, 2)}.</p>
+  <div style="display:flex;gap:20px;flex-wrap:wrap">
+  ${Plot.plot({ width: width / 2 - 10, height: 240, color: cor, y: { grid: true, label: "simulação" }, x: { label: "tempo" },
+                marks: [Plot.lineY(ser, { x: "t", y: "v", stroke: "s" })] })}
+  ${Plot.plot({ width: width / 2 - 10, height: 240, color: cor, y: { grid: true, label: "resposta a um choque de 1 em y₁" }, x: { label: "períodos" },
+                marks: [Plot.ruleY([0]), Plot.lineY(resp, { x: "h", y: "v", stroke: "s", strokeWidth: 2 })] })}
+  </div>`;
+}
+```
+
+## 4. Caça ao Sharpe
+
+Testamos ${grade.length} estratégias de cruzamento de médias móveis no Ibovespa (comprado quando a média curta está acima da longa) entre 2019 e 2023, e depois rodamos todas de 2024 a dez/2026. O controle escolhe **quantas estratégias você "testou"** antes de ficar com a melhor.
+
+```{ojs}
+//| echo: false
+viewof nTestes = Inputs.range([1, grade.length], { value: 20, step: 1, label: "Estratégias testadas" })
+```
+
+```{ojs}
+//| echo: false
+{
+  // ordem fixa e embaralhada das estratégias, para o controle "testar" uma a uma
+  const g = gerador(42), ordem = d3.range(grade.length);
+  for (let i = ordem.length - 1; i > 0; i--) { const j = Math.floor(g.u() * (i + 1)); [ordem[i], ordem[j]] = [ordem[j], ordem[i]]; }
+  const vistas = ordem.slice(0, nTestes).map((i) => grade[i]);
+  const melhor = vistas.reduce((a, b) => (b.sharpe_is > a.sharpe_is ? b : a));
+  const curva = d3.range(1, grade.length + 1).map((k) => {
+    const m = ordem.slice(0, k).map((i) => grade[i]).reduce((a, b) => (b.sharpe_is > a.sharpe_is ? b : a));
+    return { k, dentro: m.sharpe_is, fora: m.sharpe_oos };
+  });
+  const longa = curva.flatMap((c) => [{ k: c.k, v: c.dentro, s: "dentro da amostra" }, { k: c.k, v: c.fora, s: "fora da amostra" }]);
+  return html`<p>Melhor entre as ${nTestes} testadas: médias de <b>${melhor.curta}</b> e <b>${melhor.longa}</b> dias.
+  Sharpe dentro da amostra: <b>${fmt(melhor.sharpe_is, 2)}</b>. Fora da amostra: <b style="color:${VERMELHO}">${fmt(melhor.sharpe_oos, 2)}</b>.
+  Só comprar o Ibovespa no mesmo período: ${fmt(D.overfit.ibov_oos, 2)}.</p>
+  <div style="display:flex;gap:20px;flex-wrap:wrap">
+  ${Plot.plot({ width: width / 2 - 10, height: 300, x: { label: "Sharpe dentro da amostra", grid: true }, y: { label: "Sharpe fora", grid: true },
+    marks: [Plot.dot(grade, { x: "sharpe_is", y: "sharpe_oos", r: 2.5, fill: "#bbb" }),
+            Plot.dot(vistas, { x: "sharpe_is", y: "sharpe_oos", r: 3.5, fill: AZUL }),
+            Plot.dot([melhor], { x: "sharpe_is", y: "sharpe_oos", r: 8, fill: VERMELHO }),
+            Plot.ruleY([D.overfit.ibov_oos], { stroke: TURQUESA, strokeDasharray: "6,4" })] })}
+  ${Plot.plot({ width: width / 2 - 10, height: 300, color: { domain: ["dentro da amostra", "fora da amostra"], range: [AZUL, VERMELHO], legend: true },
+    x: { label: "estratégias testadas", type: "log" }, y: { label: "Sharpe da campeã", grid: true },
+    marks: [Plot.lineY(longa, { x: "k", y: "v", stroke: "s", strokeWidth: 2, curve: "step-after" }), Plot.ruleX([nTestes], { stroke: CINZA, strokeDasharray: "4,4" })] })}
+  </div>
+  <p class="legenda-graf">À direita: quanto mais estratégias testadas, mais alto o Sharpe da campeã dentro da amostra. Fora da amostra, a campeã não melhora.</p>`;
+}
+```
+
+## Exercício: caça aos pares
+
+1. Escolha um par com **motivo econômico**, antes de olhar os dados, e anote o motivo.
+2. No laboratório de pares, use a formação padrão (jul/2023 a jun/2025). Anote a correlação, θ, o ADF e se o par é cointegrado.
+3. Veja o resultado fora da amostra. Mude entrada, saída e stop **uma vez só**, e justifique a mudança.
+4. Poste no chat: o par, o motivo, o ADF e o resultado fora da amostra, **e quantos pares você testou até chegar nele**.
+
+No final, comparamos os pares da turma: os pares com motivo econômico se saíram melhor que os outros?
+
+<style>
+.grid-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.grid-resumo div { background: var(--bs-tertiary-bg, #f4f4f4); border-radius: 8px; padding: 8px 12px; }
+.grid-resumo span { display: block; font-size: .8em; opacity: .75; }
+.grid-resumo b { font-size: 1.3em; font-variant-numeric: tabular-nums; }
+.contador { border-left: 4px solid #E50505; padding-left: 10px; }
+.legenda-graf { font-size: .85em; opacity: .8; }
+.tabela-lab { width: auto; }
+</style>

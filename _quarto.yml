@@ -15,6 +15,9 @@ project:
     - "complementar/lab05/*.csv"
     - "complementar/lab05/baixar_precos.py"
     - "complementar/lab05/img/*.jpg"
+    - "complementar/lab06/*.csv"
+    - "complementar/lab06/*.json"
+    - "complementar/lab06/gerar_dados.py"
     - "slides/**/*.pdf"
 
 # EDICAO: ao criar uma nova turma, atualize site-url, repo-url, o link do GitHub
@@ -77,6 +80,8 @@ website:
           - text: "Lab 5: do Capital IQ para a carteira"
             href: complementar/lab05-capitaliq-carteira.ipynb
           - text: "Lab 6: Tópicos Avançados"
+            href: labs/lab06-topicos-avancados.qmd
+          - text: "Tópicos Avançados (teoria)"
             href: aulas/avancados.qmd
           - text: "---"
           - text: "Lab 3: versão alternativa (blue-chips)"
@@ -128,6 +133,8 @@ website:
             href: complementar/otimizacao-markowitz.ipynb
           - text: "Lab 5: Capital IQ e carteira (notebook)"
             href: complementar/lab05-capitaliq-carteira.ipynb
+          - text: "Lab 6: pares e VAR com dados reais (notebook)"
+            href: complementar/lab06-pares-var.ipynb
           - text: "---"
           - text: "VAR, cointegração e pair trading"
             href: complementar/var-cointegracao-pairtrading.ipynb
@@ -147,6 +154,8 @@ website:
             href: slides/aula04-volatilidade.html
           - text: "Aulas 11 e 12: VaR e CAPM"
             href: slides/aula06-var-capm.html
+          - text: "Lab 6: Tópicos avançados"
+            href: slides/lab06/lab06-topicos-avancados.html
     right:
       - icon: github
         href: "https://github.com/padsInsper/202634-fa"
