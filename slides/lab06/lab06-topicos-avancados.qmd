@@ -412,6 +412,52 @@ Com α pequeno, a volta existe mas **demora**. Para quem opera o spread, o que �
 []{.fragment .passo}
 []{.fragment .passo}
 
+## O β que gira
+
+::: {.colunas}
+::: {style="flex:1.55"}
+<div class="botoes botoes-modo"><span class="botoes" id="bt-modos"><button data-modo="coint" class="ativo">cointegradas</button><button data-modo="indep">passeios independentes</button></span><button id="bt-girar">girar β</button></div>
+
+::: {#g-beta .lousa}
+:::
+
+::: {.credito}
+Na lousa, como nas aulas de Ben Lambert (vídeo no fim do deck). Séries simuladas.
+:::
+:::
+::: {}
+::: {.ctrl-linha}
+<div class="ctrl"><span class="ctrl-rotulo">β = <b id="bt-beta-v"></b></span><input type="range" id="bt-beta" min="0.4" max="2.6" step="0.01" value="1"></div>
+:::
+
+::: {#g-beta-u .lousa .lousa-mini}
+:::
+
+::: {.legendas .leg-media}
+::: {}
+Duas séries **I(1)**: yₜ e xₜ sobem juntas, mas em ritmos diferentes. A distância
+entre elas muda o tempo todo.
+:::
+::: {}
+Multiplicar xₜ por **β** gira o gráfico. Procure o β em que a distância até yₜ fica
+**constante**.
+:::
+::: {}
+Só um β deixa **yₜ − βxₜ** estacionário. É o β que minimiza a variância do resto, ou
+seja, o **MQO**: o passo 1 do Engle-Granger. O passo 2 testa o resto.
+:::
+::: {}
+Dois **passeios independentes**: sempre existe um β de mínimo, mas o resto continua
+vagando. Nenhum β cointegra: é a regressão espúria.
+:::
+:::
+:::
+:::
+
+[]{.fragment .passo}
+[]{.fragment .passo}
+[]{.fragment .passo}
+
 ## Teste de Engle-Granger
 
 ::: {.colunas}
@@ -775,6 +821,29 @@ roteiro em Python, com `statsmodels`.
   amostra.
 - Testar muitos pares ou muitas estratégias **fabrica** campeões.
 - Fora da amostra, compare sempre com a estratégia mais simples.
+:::
+:::
+:::
+
+## Para rever: Ben Lambert
+
+::: {.colunas}
+::: {style="flex:1.5"}
+::: {.video-yt}
+<iframe data-external="1" src="https://www.youtube-nocookie.com/embed/vvTKjm94Ars"title="Cointegration: an introduction (Ben Lambert)" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+:::
+:::
+::: {}
+::: {.caixa .ideia}
+[Mais do mesmo autor]{.rotulo}
+
+Aulas curtas, desenhadas à mão, em inglês (com legendas automáticas):
+
+- [Spurious regression](https://www.youtube.com/watch?v=nt1h8iR0Sac)
+- [Cointegration: an introduction](https://www.youtube.com/watch?v=vvTKjm94Ars)
+- [Cointegration tests](https://www.youtube.com/watch?v=q5wbOSjbVW4)
+- [Error correction model, parte 1](https://www.youtube.com/watch?v=wYQ_v_0tk_c)
+- [Dickey-Fuller test for unit root](https://www.youtube.com/watch?v=2GxWgIumPTA)
 :::
 :::
 :::

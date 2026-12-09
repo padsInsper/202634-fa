@@ -108,6 +108,13 @@ Duas séries não-estacionárias $y_t$ e $x_t$ são **cointegradas** se existe u
 $$y_t \sim I(1), \quad x_t \sim I(1), \quad \text{mas} \quad y_t - \beta x_t \sim I(0)$$
 :::
 
+::: {.callout-tip collapse="true"}
+## Vídeo: cointegração em 6 minutos (Ben Lambert)
+Explicação curta, desenhada à mão, em inglês com legendas automáticas: só um β deixa $y_t - \beta x_t$ estacionário. Do mesmo autor: [Spurious regression](https://www.youtube.com/watch?v=nt1h8iR0Sac), [Cointegration tests](https://www.youtube.com/watch?v=q5wbOSjbVW4) e [Error correction model](https://www.youtube.com/watch?v=wYQ_v_0tk_c).
+
+{{< video https://www.youtube.com/watch?v=vvTKjm94Ars title="Cointegration: an introduction (Ben Lambert)" >}}
+:::
+
 ### Simulador interativo: Cointegração vs. Correlação
 
 ```{ojs}

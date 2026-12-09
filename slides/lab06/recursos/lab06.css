@@ -258,3 +258,30 @@
 
 .controles-var .ctrl, .ctrl-linha .ctrl { font-size: 1em; margin-top: 0; }
 
+
+/* ---- lousa (O β que gira, no estilo das aulas de Ben Lambert) ------------ */
+.lousa { background: #15171b; border-radius: 12px; padding: .25em .35em; box-shadow: inset 0 0 0 1px #2b2f36; }
+.lousa-mini { margin: .45em 0 .2em; }
+.lousa-mini svg { max-height: 190px; }
+.lousa-svg .giz { fill: none; stroke-linecap: round; stroke-linejoin: round; filter: url(#giz); }
+.lousa-svg .giz-eixo { stroke: #e9e6df; stroke-width: 2.4; }
+.lousa-svg .giz-y { stroke: #5ec8f2; stroke-width: 3.2; }
+.lousa-svg .giz-x { stroke: #f5d547; stroke-width: 2.6; opacity: .8; }
+.lousa-svg .giz-bx { stroke: #7ee081; stroke-width: 3.2; }
+.lousa-svg .giz-res { stroke: #ff9e5e; stroke-width: 2.8; }
+.lousa-svg .giz-gap { stroke: #ff9e5e; stroke-width: 1.8; opacity: .75; stroke-linecap: round; }
+.lousa-svg .giz-ref { stroke: #e9e6df; stroke-width: 1.3; stroke-dasharray: 4 7; opacity: .45; }
+.lousa-svg .giz-ponto { fill: #7ee081; stroke: #15171b; stroke-width: 2.5; }
+.lousa-svg .gt { fill: #e9e6df; font-size: 19px; font-weight: 600; }
+.lousa-svg .gt-peq { font-size: 15px; }
+.lousa-svg .gt-grande { font-size: 30px; font-weight: 800; fill: #7ee081; }
+.lousa-svg .gt-y { fill: #5ec8f2; }
+.lousa-svg .gt-x { fill: #f5d547; }
+.lousa-svg .gt-bx { fill: #7ee081; }
+.lousa-svg .gt-res { fill: #ff9e5e; }
+.lousa-svg .gt-ok { fill: #7ee081; }
+.credito { font-size: .5em; color: var(--texto-fraco); margin-top: .3em; }
+
+/* ---- vídeo embutido ---------------------------------------------------- */
+.video-yt { aspect-ratio: 16 / 9; width: 100%; }
+.video-yt iframe { width: 100%; height: 100%; border: 0; border-radius: 10px; }

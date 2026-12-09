@@ -524,6 +524,142 @@
     });
   }
 
+  /* O β que gira (lousa, inspirada na explicação de Ben Lambert):
+     β·x gira até a distância para y ficar constante; o resto y − βx só é
+     estacionário para um β. Com dois passeios independentes, nenhum β serve. */
+  function montarBeta() {
+    const caixa = $("#g-beta"), caixaU = $("#g-beta-u");
+    if (!caixa) return;
+    const W = 760, H = 470, x0 = 46, x1 = 700, n = 160, BMIN = 0.4, BMAX = 2.6;
+    const svg = novoSvg(caixa, W, H);
+    svg.classList.add("lousa-svg");
+    const filtro = el("filter", { id: "giz", x: "-5%", y: "-5%", width: "110%", height: "110%" }, el("defs", {}, svg));
+    el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.8", numOctaves: "2", seed: "3", result: "r" }, filtro);
+    el("feDisplacementMap", { in: "SourceGraphic", in2: "r", scale: "2.4", xChannelSelector: "R", yChannelSelector: "G" }, filtro);
+
+    // séries simuladas com semente fixa
+    const g = gerador(2013), ex = [], ey = [], eu = [];
+    for (let t = 0; t < n; t++) { ex.push(g.normal()); ey.push(g.normal()); eu.push(g.normal()); }
+    const X = [4];
+    for (let t = 1; t < n; t++) X.push(X[t - 1] + 0.22 + 0.7 * ex[t]);
+    const u = [0];
+    for (let t = 1; t < n; t++) u.push(0.55 * u[t - 1] + 1.1 * eu[t]);
+    const Yi = [10];
+    for (let t = 1; t < n; t++) Yi.push(Yi[t - 1] + 0.36 + 1.3 * ey[t]);
+    const media = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+    const resto = (y, b) => { const r = y.map((v, i) => v - b * X[i]), m = media(r); return r.map((v) => v - m); };
+    const df = (r) => ols(r.slice(0, -1), r.slice(1).map((v, i) => v - r[i])).t;  // Dickey-Fuller com constante
+    const grade = Array.from({ length: 61 }, (_, i) => BMIN + (i * (BMAX - BMIN)) / 60);
+    const SER = {};
+    for (const [modo, y] of [["coint", X.map((v, i) => 1.7 * v + 3 + u[i])], ["indep", Yi]]) {
+      const b = ols(X, y).b;
+      const vari = grade.map((bb) => media(resto(y, bb).map((v) => v * v)));
+      let S = 0;
+      for (const bb of [b - 0.5, b, b + 0.5]) S = Math.max(S, ...resto(y, bb).map(Math.abs));
+      SER[modo] = { y, b, vari, S };
+    }
+    const vals = [].concat(SER.coint.y, SER.indep.y, X.map((v) => v * BMIN), X.map((v) => v * BMAX));
+    const sx = escala(0, n - 1, x0, x1), sy = escala(Math.min(...vals), Math.max(...vals), 244, 40);
+    const R0 = 300, R1 = 428, sr = (S) => escala(-S, S, R1, R0);
+
+    // quadro de cima: eixos à mão, y, x e β·x
+    el("path", { d: `M${x0},30 L${x0},254 L${x1 + 10},254`, class: "giz giz-eixo" }, svg);
+    texto(svg, x1 + 16, 260, "t", { class: "gt" });
+    const pY = el("path", { class: "giz giz-y" }, svg), pX = el("path", { class: "giz giz-x" }, svg);
+    const tY = texto(svg, 0, 0, "yₜ", { class: "gt gt-y" }), tX = texto(svg, 0, 0, "xₜ", { class: "gt gt-x" });
+    const gBX = el("g", {}, svg), gSeg = el("g", {}, gBX);
+    const pBX = el("path", { class: "giz giz-bx" }, gBX), tBX = texto(gBX, 0, 0, "β·xₜ", { class: "gt gt-bx" });
+    const tBeta = texto(gBX, x0 + 14, 34, "", { class: "gt gt-grande" });
+    // quadro de baixo: o que sobra
+    const gR = el("g", {}, svg);
+    texto(gR, x0, R0 - 12, "o que sobra: yₜ − β·xₜ (centrado)", { class: "gt gt-res" });
+    el("line", { x1: x0, x2: x1, y1: (R0 + R1) / 2, y2: (R0 + R1) / 2, class: "giz-ref" }, gR);
+    const clip = el("clipPath", { id: "clip-beta" }, el("defs", {}, svg));
+    el("rect", { x: x0 - 4, y: R0 - 4, width: x1 - x0 + 8, height: R1 - R0 + 8 }, clip);
+    const pR = el("path", { class: "giz giz-res", "clip-path": "url(#clip-beta)" }, gR);
+    const tDF = texto(gR, x0, R1 + 34, "", { class: "gt" });
+
+    // curva da variância do resto em função de β
+    const U = { W: 380, H: 200, x0: 40, x1: 360, y0: 22, y1: 160 };
+    const svgU = caixaU ? novoSvg(caixaU, U.W, U.H) : null;
+    let pU, dotU, linU, tU;
+    const su = escala(BMIN, BMAX, U.x0, U.x1);
+    if (svgU) {
+      svgU.classList.add("lousa-svg");
+      el("path", { d: `M${U.x0},${U.y0 - 8} L${U.x0},${U.y1} L${U.x1 + 6},${U.y1}`, class: "giz giz-eixo" }, svgU);
+      texto(svgU, U.x1 + 4, U.y1 + 26, "β", { class: "gt", "text-anchor": "end" });
+      texto(svgU, U.x0 + 8, U.y0 + 2, "variância do resto", { class: "gt gt-peq" });
+      pU = el("path", { class: "giz giz-res" }, svgU);
+      linU = el("line", { y1: U.y0, y2: U.y1, class: "giz-ref" }, svgU);
+      tU = texto(svgU, 0, U.y1 + 24, "", { class: "gt gt-peq gt-bx", "text-anchor": "middle" });
+      dotU = el("circle", { r: 7, class: "giz-ponto" }, svgU);
+    }
+
+    const st = { modo: "coint", beta: 1 };
+    const slider = controle("bt-beta", (v) => num(v, 2), () => desenhar(slider.v));
+    function desenharModo() {
+      const S = SER[st.modo], y = S.y;
+      pY.setAttribute("d", caminho(y.map((_, i) => sx(i)), y.map(sy)));
+      pX.setAttribute("d", caminho(X.map((_, i) => sx(i)), X.map(sy)));
+      tY.setAttribute("x", x1 + 8); tY.setAttribute("y", sy(y[n - 1]) + 6);
+      tX.setAttribute("x", x1 + 8); tX.setAttribute("y", sy(X[n - 1]) + 6);
+      if (svgU) {
+        const vmax = Math.max(...S.vari), sv = escala(0, vmax, U.y1, U.y0 + 14);
+        pU.setAttribute("d", caminho(grade.map(su), S.vari.map(sv)));
+        linU.setAttribute("x1", su(S.b)); linU.setAttribute("x2", su(S.b));
+        tU.setAttribute("x", Math.min(U.x1 - 40, Math.max(U.x0 + 60, su(S.b))));
+        tU.textContent = `mínimo: β = ${num(S.b, 2)} (MQO)`;
+        st.sv = sv;
+      }
+    }
+    function desenhar(beta) {
+      st.beta = beta;
+      const S = SER[st.modo], y = S.y, bx = X.map((v) => v * beta);
+      pBX.setAttribute("d", caminho(bx.map((_, i) => sx(i)), bx.map(sy)));
+      // rótulos no fim das linhas, sem se sobrepor
+      const rot = [[tY, sy(y[n - 1])], [tX, sy(X[n - 1])], [tBX, sy(bx[n - 1])]].sort((a, b) => a[1] - b[1]);
+      rot.forEach((r, i) => { if (i) r[1] = Math.max(r[1], rot[i - 1][1] + 22); r[0].setAttribute("x", x1 + 8); r[0].setAttribute("y", r[1] + 6); });
+      gSeg.innerHTML = "";
+      for (let i = 4; i < n; i += 9) el("line", { x1: sx(i), x2: sx(i), y1: sy(y[i]), y2: sy(bx[i]), class: "giz-gap" }, gSeg);
+      tBeta.textContent = `β = ${num(beta, 2)}`;
+      const r = resto(y, beta), s = sr(S.S);
+      pR.setAttribute("d", caminho(r.map((_, i) => sx(i)), r.map(s)));
+      const t = df(r);
+      tDF.textContent = `Dickey-Fuller: ${num(t, 1)} (crítico de Engle-Granger: −3,34)`;
+      tDF.setAttribute("class", `gt ${t < -3.34 ? "gt-ok" : "gt-res"}`);
+      if (svgU) {
+        const i = Math.round(((beta - BMIN) / (BMAX - BMIN)) * 60);
+        dotU.setAttribute("cx", su(beta));
+        dotU.setAttribute("cy", st.sv(S.vari[Math.max(0, Math.min(60, i))]));
+      }
+      if (slider) slider.v = beta;
+    }
+    let tl = null;
+    function girar() {
+      if (tl) tl.kill();
+      const p = { b: st.beta }, alvo = SER[st.modo].b, on = () => desenhar(p.b);
+      tl = gsap.timeline()
+        .to(p, { b: 0.6, duration: 0.9, ease: "power1.inOut", onUpdate: on })
+        .to(p, { b: 2.5, duration: 1.8, ease: "power1.inOut", onUpdate: on })
+        .to(p, { b: alvo, duration: 1.3, ease: "power3.out", onUpdate: on });
+    }
+    const modo = modos("bt-modos", () => { st.modo = modo.v; desenharModo(); girar(); });
+    const bg = $("#bt-girar");
+    if (bg) bg.addEventListener("click", () => { bg.blur(); girar(); });
+
+    desenharModo(); desenhar(1);
+    cena(caixa, (k, anim) => {
+      const m = k >= 3 ? "indep" : "coint";
+      if (m !== st.modo || !anim) { st.modo = m; if (modo) modo.escolher(m); desenharModo(); }
+      vis(gBX, k >= 1, anim); vis(gR, k >= 2, anim);
+      if (caixaU) vis(caixaU, k >= 2, anim);
+      if (tl) tl.kill();
+      if (anim && k === 0) { tracar(pY, 1.4); tracar(pX, 1.4); }
+      if (anim && (k === 1 || k === 3)) girar();
+      else desenhar(k >= 1 ? SER[st.modo].b : 1);
+    });
+  }
+
   function montarEG() {
     const caixa = $("#g-eg");
     if (!caixa) return;
@@ -776,7 +912,7 @@
 
   function iniciar() {
     for (const f of [montarNumeros, montarEspuria, montarPetr, montarMacro, montarVarDiag, montarGranger, montarIrf, montarSimVar,
-                     montarCoint, montarEG, montarRegras, montarOOS, montarVarredura, montarOverfit, montarCronometros]) {
+                     montarCoint, montarBeta, montarEG, montarRegras, montarOOS, montarVarredura, montarOverfit, montarCronometros]) {
       try { f(); } catch (e) { console.error("[lab06]", f.name, e); }
     }
     for (const s of document.querySelectorAll(".reveal .slides > section")) atualizar(s, false);

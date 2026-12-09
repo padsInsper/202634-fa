@@ -88,6 +88,14 @@ function gerador(semente) {
 }
 ```
 
+## Antes de começar: cointegração em 6 minutos
+
+A melhor introdução curta que conhecemos é a do Ben Lambert, desenhada à mão numa lousa (em inglês, com legendas automáticas). A ideia central do vídeo também está no slide "O β que gira": multiplicar $x_t$ por um β "gira" o gráfico, e só um β deixa a distância até $y_t$ constante.
+
+{{< video https://www.youtube.com/watch?v=vvTKjm94Ars title="Cointegration: an introduction (Ben Lambert)" >}}
+
+Do mesmo autor, para rever os outros passos: [Spurious regression](https://www.youtube.com/watch?v=nt1h8iR0Sac), [Dickey-Fuller test for unit root](https://www.youtube.com/watch?v=2GxWgIumPTA), [Cointegration tests](https://www.youtube.com/watch?v=q5wbOSjbVW4) e [Error correction model, parte 1](https://www.youtube.com/watch?v=wYQ_v_0tk_c).
+
 ## 1. Laboratório de pares
 
 Escolha dois ativos, uma janela de **formação** (onde estimamos θ e testamos cointegração) e as regras de negociação. A estratégia roda **depois** da formação, sem reestimar nada: é o teste fora da amostra.
